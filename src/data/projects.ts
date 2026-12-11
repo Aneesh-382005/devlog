@@ -14,7 +14,7 @@ export interface Project {
 export const PROJECTS: Record<string, Project> = {
   'folio.mcp': {
     name: 'folio.mcp',
-    blurb: 'An MCP server on one Cloudflare Worker that lets any model ask my GitHub what I have been building.',
+    blurb: 'An MCP server on one Cloudflare Worker that lets an MCP client ask my GitHub what I have been building.',
     repo: 'https://github.com/Aneesh-382005/folio.mcp',
     url: MCP_URL,
   },

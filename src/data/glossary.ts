@@ -9,7 +9,7 @@ export interface GlossaryEntry {
 export const glossary: Record<string, GlossaryEntry> = {
   "mcp-client": { term: "MCP client", def: "the part of an AI app that connects to MCP servers and calls their tools.", href: "https://modelcontextprotocol.io/docs/learn/client-concepts" },
   "smithery": { term: "Smithery", def: "a directory where people list and find MCP servers.", href: "https://smithery.ai/" },
-  "wrangler-tail": { term: "wrangler tail", def: "Cloudflare's command that streams a Worker's live logs to your terminal.", kind: "code", href: "https://developers.cloudflare.com/workers/wrangler/commands/#tail" },
+  "wrangler-tail": { term: "wrangler tail", def: "Cloudflare's command that streams a Worker's live logs to your terminal.", kind: "code", href: "https://developers.cloudflare.com/workers/wrangler/commands/workers/#tail" },
   "stream": { term: "stream", def: "a connection that stays open so the server can keep sending messages over it (Server-Sent Events).", href: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" },
   "405": { term: "405", def: "HTTP \"Method Not Allowed\". Here it tells the client there's no stream at this URL.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405" },
   "allow-post": { term: "Allow: POST", def: "a header that comes with a 405 and says which method does work. Here, POST.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow" },
@@ -28,7 +28,7 @@ export const glossary: Record<string, GlossaryEntry> = {
   "durable-object": { term: "Durable Object", def: "one small server object with its own storage. Cloudflare runs exactly one copy per name, so requests for it line up.", href: "https://developers.cloudflare.com/durable-objects/" },
   "kv-store": { term: "KV", def: "Cloudflare's key-value store. It keeps copies in many data centers, so a new write can take a while to show up everywhere.", href: "https://developers.cloudflare.com/kv/concepts/how-kv-works/" },
   "eventual-consistency": { term: "eventually consistent", def: "a write to KV doesn't show up everywhere at once. Other locations can see the old value for 60 seconds or more.", href: "https://developers.cloudflare.com/kv/concepts/how-kv-works/" },
-  "content": { term: "content", def: "the text part of a tool result.", kind: "code" },
+  "content": { term: "content", def: "the list of content blocks in a tool result, usually text.", kind: "code" },
   "structured-content": { term: "structuredContent", def: "the result as structured JSON, for clients that read data.", kind: "code", href: "https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content" },
   "get_profile": { term: "get_profile", def: "my GitHub, portfolio, resume and LinkedIn links.", kind: "tool" },
   "get_recent_work": { term: "get_recent_work", def: "my public repos pushed in the last 12 months, plus my recent PRs.", kind: "tool" },

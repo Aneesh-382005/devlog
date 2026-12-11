@@ -28,7 +28,7 @@ const MAX = 6;
         <output class="readout" data-total>6</output>
         <span class="label" data-formula>requests (4 + 2)</span>
       </div>
-      <p class="fan-budget readout" data-budget>60/hour without a token → about 10 uncached calls an hour</p>
+      <p class="fan-budget readout" data-budget>60/hour without a token → about 12 uncached calls an hour</p>
     </div>
     <ol class="fan-calls" data-calls>
       <li class="w1 anon"><span class="verb">GET</span> /users/:u/repos</li>
@@ -68,7 +68,8 @@ const MAX = 6;
       total.textContent = String(req);
       formula.textContent = auth === 'anon' ? `requests (4 + ${k})` : 'requests (no matter how many orgs)';
       budget.textContent = auth === 'anon'
-        ? `60/hour without a token → about ${Math.floor(60 / req)} uncached calls an hour`
+        // The PR search counts against GitHub's separate search limit, so the 60/hour core limit sees req - 1 calls.
+        ? `60/hour without a token → about ${Math.floor(60 / (req - 1))} uncached calls an hour`
         : 'with a token → GitHub’s limit stops mattering at this traffic';
       n.disabled = false;
       if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

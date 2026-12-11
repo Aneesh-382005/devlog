@@ -22,6 +22,9 @@ export default defineConfig({
       wrap: false,
     },
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({ filter: (page) => !/\/(kit|about)\/?$/.test(new URL(page).pathname) }),
+  ],
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 });

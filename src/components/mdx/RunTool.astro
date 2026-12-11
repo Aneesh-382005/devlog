@@ -41,7 +41,7 @@ const hint = `${what ? `Returns ${what.replace(/\.$/, '')}. ` : ''}Calls the rea
   <dialog class="rt-dlg" data-dlg aria-labelledby={`rt-${tool}-h`}>
     <div class="rt-dlg-in">
       <header class="rt-dlg-h">
-        <h2 id={`rt-${tool}-h`}><span class="rt-dim">result of</span> {tool}</h2>
+        <p class="rt-dlg-t" id={`rt-${tool}-h`}><span class="rt-dim">result of</span> {tool}</p>
         <div class="rt-dlg-tools">
           <button type="button" class="btn" data-collapse>collapse</button>
           <button type="button" class="btn" data-copy>copy JSON</button>
@@ -298,7 +298,7 @@ const hint = `${what ? `Returns ${what.replace(/\.$/, '')}. ` : ''}Calls the rea
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
     padding: 0.75rem 1rem; border-bottom: 1px dashed var(--edge);
   }
-  .rt-dlg-h h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+  .rt-dlg-h .rt-dlg-t { margin: 0; font-size: 0.95rem; font-weight: 600; }
   .rt-dlg-h .rt-dim { color: var(--ink-2); font-weight: 400; }
   .rt-dlg-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .rt-dlg-src { margin: 0.6rem 1rem 0; color: var(--ink-2); }

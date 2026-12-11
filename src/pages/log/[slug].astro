@@ -138,9 +138,12 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
     .post-shell { padding-top: 1.2rem; }
     h1 { font-size: 1.5rem; max-width: none; margin-bottom: 0.3rem; }
     .subtitle { margin-bottom: 0.4rem; }
-    .hook { font-size: var(--step-1); max-width: 44ch; margin-top: 0.9rem; }
+    .hook { font-size: var(--step-1); max-width: 44ch; margin-top: 0.5rem; }
     .post-head { margin-bottom: 0.8rem; }
-    .terms-hint { margin-top: 0.5rem; }
+    .terms-hint { margin-top: 0.4rem; }
+    .meta { margin-top: -0.3rem; }
+    /* on a phone held sideways the contents line would push the first paragraph off the first screen */
+    .toc-narrow { display: none; }
   }
 
   .tags { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; margin: 3.5rem 0 0; padding: 0; font-family: var(--font-mono); font-size: 0.78rem; }

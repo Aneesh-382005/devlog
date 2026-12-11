@@ -282,7 +282,8 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
     .seq .dg-scroll, .seq .seq-ctl { display: none !important; }
     .seq.js .seq-notes li { display: block; min-height: 0; border: 0; border-top: 1px dashed var(--rule); background: none; padding: 0.5rem 0; }
     .seq.js .seq-notes li.skip { display: none; }
-    .seq.js .seq-notes li .seq-n { background: none; color: var(--ink-3); padding: 0; }
+    .seq.js .seq-notes li .seq-n, .seq.js .seq-notes li.current .seq-n { background: none; color: var(--ink-3); padding: 0; }
+    .seq-only { display: none; }
     .seq-route { display: block; color: var(--ink-2); font-size: 0.78rem; }
     .seq-notes strong { color: var(--accent); }
     .seq-note { display: block; }

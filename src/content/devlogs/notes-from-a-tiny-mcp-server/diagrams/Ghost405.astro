@@ -5,26 +5,26 @@ interface Props { mode: 'before' | 'after' }
 const { mode } = Astro.props;
 const before = mode === 'before';
 const label = before
-  ? 'Before: the client sends GET /mcp asking for an event stream, the Worker answers 200 with JSON, and the client reconnects in a loop.'
+  ? 'Before: the client sends GET /mcp asking for an event stream, the Worker answers 200 with JSON, and the client likely reconnects in a loop.'
   : 'After: the Worker answers 405 with Allow: POST, and the client stops asking. POST tool calls keep working.';
 ---
 
 <div class="g405-wide">
-  <Diagram bare width={720} height={230} minWidth={560} label={label}>
-    <Node x={40} y={50} w={180} h={100} title="MCP client" />
-    <Node x={500} y={50} w={180} h={100} title="Worker" tone="accent" />
-    <Wire from={[220, 82]} to={[500, 82]} label="GET /mcp · Accept: text/event-stream" />
+  <Diagram bare width={760} height={230} minWidth={560} label={label}>
+    <Node x={20} y={50} w={180} h={100} title="MCP client" />
+    <Node x={560} y={50} w={180} h={100} title="Worker" tone="accent" />
+    <Wire from={[200, 82]} to={[560, 82]} label="GET /mcp · Accept: text/event-stream" />
     {before ? (
       <>
-        <Wire from={[500, 120]} to={[220, 120]} dashed tone="bad" label="200 OK · application/json" labelBelow />
-        <Wire points={[[90, 150], [90, 200], [170, 200], [170, 150]]} tone="bad" flow />
-        <Txt x={186} y={204} kind="mono" tone="bad">reconnect, again and again</Txt>
+        <Wire from={[560, 120]} to={[200, 120]} dashed tone="bad" label="200 OK · application/json" labelBelow />
+        <Wire points={[[70, 150], [70, 200], [150, 200], [150, 150]]} tone="bad" flow />
+        <Txt x={166} y={204} kind="mono" tone="bad">likely reconnects, again and again</Txt>
       </>
     ) : (
       <>
-        <Wire from={[500, 120]} to={[220, 120]} dashed tone="ok" label="405 Method Not Allowed · Allow: POST" labelBelow />
-        <Txt x={40} y={196} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
-        <Txt x={40} y={216} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
+        <Wire from={[560, 120]} to={[200, 120]} dashed tone="ok" label="405 Method Not Allowed · Allow: POST" labelBelow />
+        <Txt x={20} y={196} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
+        <Txt x={20} y={216} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
       </>
     )}
   </Diagram>
@@ -42,7 +42,7 @@ const label = before
         <Wire from={[76, 232]} to={[76, 60]} dashed tone="bad" />
         <Txt x={100} y={170} kind="mono" tone="bad">200 OK</Txt>
         <Txt x={100} y={188} kind="mono" tone="bad">application/json</Txt>
-        <Txt x={10} y={312} kind="mono" tone="bad">so the client reconnects,</Txt>
+        <Txt x={10} y={312} kind="mono" tone="bad">so the client likely reconnects,</Txt>
         <Txt x={10} y={330} kind="mono" tone="bad">again and again</Txt>
       </>
     ) : (

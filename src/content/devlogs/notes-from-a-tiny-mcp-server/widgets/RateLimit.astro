@@ -168,9 +168,19 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
       render();
     });
     q('[data-skip]').addEventListener('click', () => {
+      // Say what actually happened: refill is capped at 3, and nothing refills before the first send.
+      const stored = Boolean(bucket);
+      const before = tokensNow();
       offset += 2 * 60 * 60 * 1000;
       const gone = expire();
-      setStatus(gone ? 'A day after the last send, the alarm deleted the bucket. The next send starts a full one.' : 'Two hours later. A quarter of a message has refilled.');
+      const after = tokensNow();
+      let msg: string;
+      if (gone) msg = 'A day after the last send, the alarm deleted the bucket. The next send starts a full one.';
+      else if (!stored) msg = 'Two hours later. Nothing is stored yet, so the bucket is still full.';
+      else if (before >= CAP) msg = 'Two hours later. The bucket was already full, so nothing changed.';
+      else if (after >= CAP) msg = 'Two hours later. The bucket is full again.';
+      else msg = 'Two hours later. A quarter of a message has refilled.';
+      setStatus(msg);
       render();
     });
 

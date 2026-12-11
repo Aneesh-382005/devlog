@@ -45,8 +45,8 @@ The MCP spec gives the server two ways to answer that GET. It can open the strea
   caption="The counter is every GET the client sends."
   counterLabel="GET /mcp sent"
   modes={[
-    { id: 'before', label: 'before · 200 OK', rate: 4, line: 'GET /mcp 200', tone: 'bad', status: 'The client reconnects about four times a second.' },
-    { id: 'after', label: 'after · 405', rate: 0, once: 'GET /mcp 405', tone: 'ok', status: 'The client stops asking. Tool calls still work over POST.' },
+    { id: 'before', label: 'before · 200 OK', rate: 4, line: `GET ${MCP_URL} - Ok @ {time}`, tone: 'bad', status: 'The client reconnects about four times a second.' },
+    { id: 'after', label: 'after · 405', rate: 0, once: `GET ${MCP_URL} - Ok @ {time}`, tone: 'ok', status: 'The client stops asking. Tool calls still work over POST.' },
   ]}
 >
   <div slot="before"><Ghost405 mode="before" /></div>
@@ -113,6 +113,8 @@ If KV itself fails, the server treats it as a cache miss and goes to GitHub inst
   <Sequence
     hint="Follow one call step by step. Switch between a cache hit and a miss."
     title="One get_recent_work call, step by step"
+    width={720}
+    minWidth={560}
     tallyLabel="GitHub calls"
     lanes={[
       { id: 'client', label: 'MCP client' },
@@ -128,14 +130,14 @@ If KV itself fails, the server treats it as a cache miss and goes to GitHub inst
     initialVariant="miss"
     steps={[
       { from: 'client', to: 'worker', label: 'POST tools/call', note: 'The body names the tool to run, in JSON-RPC, the message format MCP uses.' },
-      { from: 'worker', to: 'worker', label: 'CORS check', note: 'The cross-origin check (CORS). Only browsers enforce it, and MCP clients are not browsers, so it never blocks them.' },
+      { from: 'worker', to: 'worker', label: 'CORS check', note: 'The cross-origin check (CORS). Desktop clients aren’t browsers, so it doesn’t apply to them. This page is a browser, so the server allows its origin.' },
       { from: 'worker', to: 'tool', label: 'new McpServer()', tone: 'accent', note: 'Each request gets its own McpServer. The tool schemas are built once and shared.' },
       { from: 'tool', to: 'kv', label: 'kv.get(recent_work)', tone: 'accent', note: 'The cached whole answer, fresh for 15 minutes.' },
-      { from: 'kv', to: 'tool', label: 'cached JSON (hit)', tone: 'accent', dashed: true, only: 'hit', note: 'Skip straight to the result. If it is older than 15 minutes, a refresh also starts in the background.' },
+      { from: 'kv', to: 'tool', label: 'cached JSON (hit)', tone: 'accent', dashed: true, only: 'hit', note: 'Skip straight to the result. If it is older than 15 minutes, a refresh also starts in the background, and that one can get a 304 for the events.' },
       { from: 'kv', to: 'tool', label: 'null (miss)', tone: 'accent', dashed: true, only: 'miss', note: 'Nothing in KV. An answer is kept for 24 hours after its last refresh.' },
       { from: 'tool', to: 'github', label: 'POST /graphql', tone: 'wire', only: 'miss', tally: 1, note: 'Repos, org repos, PRs and their linked issues in one query.' },
-      { from: 'tool', to: 'github', label: 'GET /events + If-None-Match', tone: 'wire', only: 'miss', par: true, tally: 1, note: 'In parallel with the query. If-None-Match sends the saved ETag, so GitHub can answer 304 when nothing changed.' },
-      { from: 'github', to: 'tool', label: 'JSON, or 304', tone: 'wire', dashed: true, only: 'miss', note: 'A 304 means the stored events are still right.' },
+      { from: 'tool', to: 'github', label: 'GET /events', tone: 'wire', only: 'miss', par: true, tally: 1, note: 'In parallel with the query. The saved events and their ETag only last 40 minutes, so on a miss this is a plain GET.' },
+      { from: 'github', to: 'tool', label: 'full JSON', tone: 'wire', dashed: true, only: 'miss', note: 'Both come back in full. The events are saved with their ETag for next time.' },
       { from: 'tool', to: 'kv', label: 'kv.put(answer)', tone: 'accent', only: 'miss', note: 'Store the answer, fresh for 15 minutes and kept for 24 hours.' },
       { from: 'tool', to: 'worker', label: 'tool result', dashed: true, note: 'One object, in both result fields.' },
       { from: 'worker', to: 'client', label: 'event: message', dashed: true, note: 'One server-sent event (SSE) with the result, then the response closes.' },
@@ -146,12 +148,20 @@ If KV itself fails, the server treats it as a cache miss and goes to GitHub inst
 <Probe label="the code" kind="code">
 
 ```ts
-// src/cache.ts, the core of fetchWithEtagCache
-if (cached && Date.now() < cached.freshUntil) return cached.body;   // fresh: no network
-if (cached) headers.set('If-None-Match', cached.etag);           // stale: ask "changed?"
-const response = await fetch(url, { headers });
-if (response.status === 304) renew(cached);                     // unchanged: reuse body
-// KV expirationTtl = fresh window × REVALIDATION_WINDOW_MULTIPLIER (8)
+// src/cache.ts at be55442, from fetchWithEtagCache (comments added)
+if (cached && Date.now() < cached.freshUntil) {
+  return new Response(cached.body, { status: 200 });   // fresh: no network
+}
+
+const headers = new Headers(init.headers);
+if (cached) headers.set('If-None-Match', cached.etag);   // stale: ask "changed?"
+
+const response = await fetchFn(url, { ...init, headers });
+
+if (response.status === 304 && cached) {   // unchanged: reuse the body
+  await putEtagEntry(kv, key, { ...cached, freshUntil: Date.now() + ttlSeconds * 1000 });
+  return new Response(cached.body, { status: 200 });
+}
 ```
 
 </Probe>

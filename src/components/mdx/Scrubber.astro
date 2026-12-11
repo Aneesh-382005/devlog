@@ -42,7 +42,7 @@ const { hint, layers, max, unit = '', ticks = [], initial = 0, step = 0.5, title
 // above each bar on phones, so nothing scrolls sideways or gets cut off.
 const CHAR = 7.6; // width of one 12.5px mono character, near enough
 const layouts = [
-  { id: 'wide', W: 760, left: 170, right: 12, top: 16, labelH: 0, barH: 38, gap: 16, font: 12.5 },
+  { id: 'wide', W: 760, left: 200, right: 12, top: 16, labelH: 0, barH: 38, gap: 16, font: 12.5 },
   { id: 'narrow', W: 360, left: 2, right: 2, top: 4, labelH: 20, barH: 30, gap: 14, font: 12.5 },
 ].map((L) => {
   const plot = L.W - L.left - L.right;
