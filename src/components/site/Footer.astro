@@ -1,0 +1,33 @@
+---
+import { SITE } from '@/site.config.mjs';
+---
+
+<footer class="site-footer">
+  <div class="cols">
+    <p>
+      Written by <a href={SITE.author.url}>{SITE.author.name}</a>.
+    </p>
+    <ul aria-label="Feeds and source">
+      <li><a href="/rss.xml">rss</a></li>
+      <li><a href="/feed.json">json feed</a></li>
+      <li><a href={`https://github.com/${SITE.sourceRepo}`}>source</a></li>
+      <li><a href={`https://github.com/${SITE.author.github}`}>github</a></li>
+    </ul>
+  </div>
+</footer>
+
+
+
+<style>
+  .site-footer {
+    max-width: 82rem;
+    margin: 6rem auto 0;
+    padding: 1.25rem var(--gutter) 2.5rem;
+    border-top: 1px solid var(--edge);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .cols { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; align-items: baseline; }
+  p { margin: 0; }
+  ul { display: flex; flex-wrap: wrap; gap: 0 1.2rem; list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: var(--step--2); }
+</style>

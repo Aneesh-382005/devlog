@@ -1,0 +1,65 @@
+---
+import Base from '@/layouts/Base.astro';
+import EntryList from '@/components/site/EntryList.astro';
+import { getNumberedDevlogs, postUrl } from '@/lib/posts';
+import { projectInfo, projectSlug } from '@/data/projects';
+import { SITE } from '@/site.config.mjs';
+
+const items = await getNumberedDevlogs();
+const newest = items[0];
+const groups = new Map<string, typeof items>();
+for (const it of items) {
+  const k = it.post.data.project;
+  groups.set(k, [...(groups.get(k) ?? []), it]);
+}
+---
+
+<Base>
+  <div class="home">
+    <header class="home-head">
+      <p class="kicker">~/devlog</p>
+      <h1><span class="prompt" aria-hidden="true">$ </span><span class="cursor">cat README</span></h1>
+      <p class="intro">
+        Notes from things I build. Each post is a few short notes, each about one small problem and what I did about it,
+        with things to press and drag along the way.
+      </p>
+      {newest && (
+        <p class="start"><a href={postUrl(newest.post.id)}><span aria-hidden="true">→ </span>start with the newest: {newest.post.data.title}</a></p>
+      )}
+      <p class="links">
+        <a href="/about/">about</a>
+        <a href={SITE.author.url}>portfolio ↗</a>
+        <a href="/rss.xml">rss</a>
+        <a href="/feed.json">json feed</a>
+      </p>
+    </header>
+
+    {[...groups].map(([key, list]) => {
+      const p = projectInfo(key);
+      return (
+        <section class="proj" aria-labelledby={`p-${projectSlug(key)}`}>
+          <h2 id={`p-${projectSlug(key)}`}>
+            <span class="prompt" aria-hidden="true">$ </span>ls <a href={`/projects/${projectSlug(key)}/`}>{p.name}/</a>
+          </h2>
+          {p.blurb && <p class="blurb"># {p.blurb}{p.repo && <> <a href={p.repo}>source ↗</a></>}</p>}
+          <EntryList items={list} />
+        </section>
+      );
+    })}
+  </div>
+</Base>
+
+<style>
+  .home { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; }
+  .home-head { margin-bottom: 3rem; font-family: var(--font-mono); }
+  .kicker { margin: 0 0 0.8rem; color: var(--accent); font-size: 0.85rem; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.6rem); line-height: 1.15; margin: 0 0 1rem; }
+  .intro { font-family: var(--font-body); font-size: var(--step-0); max-width: 58ch; margin: 0 0 1rem; }
+  .start { margin: 0 0 1.1rem; font-size: 0.95rem; }
+  .start a { display: inline-block; padding-block: 0.6rem; font-weight: 600; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0; font-size: 0.85rem; }
+  .proj { margin-bottom: 3rem; }
+  h2 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); margin: 0 0 0.4rem; }
+  h2 a { color: var(--ink); text-decoration-color: var(--edge); }
+  .blurb { margin: 0 0 1rem; font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-2); }
+</style>

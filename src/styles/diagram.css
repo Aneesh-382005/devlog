@@ -1,0 +1,142 @@
+/* ============ plates (every big figure) ============ */
+.plate { counter-increment: plate; margin: 2.2rem 0; min-width: 0; max-width: 100%; }
+/* figures inside a closed drawer aren't numbered, so the visible numbers stay in order */
+.probe .plate { counter-increment: none; }
+.probe .plate-no { display: none; }
+.plate > figcaption {
+  display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; align-items: baseline;
+  margin-top: 0.65rem; font-size: var(--step--1); color: var(--ink-2);
+}
+.plate-no::before {
+  content: 'fig ' counter(plate, decimal-leading-zero);
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+}
+.plate-title { color: var(--ink); }
+.plate-cap { flex-basis: 100%; }
+.plate-src { flex-basis: 100%; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-3); }
+
+/* figures sit in a plain thin box */
+.dg-scroll {
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+
+/* ============ diagrams ============ */
+.dg-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding: 12px; scrollbar-width: thin; }
+/* scroll shadows: show there is more diagram to the side on narrow screens */
+.dg-scroll {
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.28), transparent) left / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.28), transparent) right / 14px 100% no-repeat scroll,
+    var(--surface);
+}
+.dg-bare .dg-scroll { padding: 6px; }
+.dg-svg { display: block; width: 100%; min-width: var(--dg-min, 680px); height: auto; }
+.dg-legend { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.7rem; }
+.dg-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; list-style: none; margin: 0.55rem 0 0; padding: 0; font-size: var(--step--1); color: var(--ink-2); }
+.dg-key .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--c); vertical-align: middle; margin-right: 0.45rem; }
+.dg-key .sw.dashed { border-top-style: dashed; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* tones -> one color var, used by fill/stroke below */
+.tone-ink { --c: var(--line-c); --c-soft: var(--surface); }
+.tone-accent { --c: var(--accent); --c-soft: var(--accent-soft); }
+.tone-wire { --c: var(--wire); --c-soft: var(--wire-soft); }
+.tone-ok { --c: var(--ok); --c-soft: var(--ok-soft); }
+.tone-bad { --c: var(--bad); --c-soft: var(--bad-soft); }
+.tone-dim { --c: var(--ink-3); --c-soft: transparent; }
+.tone-plain { --c: var(--line-c); --c-soft: var(--surface); }
+.tone-soft { --c: var(--rule-strong); --c-soft: var(--sunken); }
+.tone-ghost { --c: var(--rule-strong); --c-soft: transparent; }
+
+.dg-svg text { fill: var(--ink); font-family: var(--font-body); font-size: 15px; }
+.dg-svg .mono, .dg-svg .k-mono { font-family: var(--font-mono); font-size: 12.5px; }
+
+.dg-node .dg-box { fill: var(--c-soft); stroke: var(--c); stroke-width: 1.5; }
+.dg-node.tone-ink .dg-box { fill: var(--ink); }
+.dg-node.tone-ink text { fill: var(--surface); }
+.dg-node.tone-ghost .dg-box { stroke-dasharray: 5 4; }
+.dg-title { font-weight: 700; }
+.dg-title.mono { font-weight: 600; }
+.dg-sub { fill: var(--ink-2) !important; font-size: 13px !important; }
+.dg-node.tone-ink .dg-sub { fill: var(--surface) !important; opacity: 0.8; }
+.dg-tag { font-family: var(--font-mono); font-size: 11px !important; fill: var(--ink-3) !important; }
+.dg-node[data-hl] { cursor: pointer; outline: none; }
+.dg-node[data-hl]:focus-visible .dg-box { stroke-width: 3; stroke: var(--accent); }
+
+.dg-wire .dg-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt; }
+.dg-wire.dashed .dg-line { stroke-dasharray: 6 4; }
+.dg-wire .dg-head { fill: var(--c); }
+.dg-wire .dg-flow { fill: none; stroke: var(--surface); stroke-width: 2; stroke-dasharray: 3 11; opacity: 0.85; }
+.dg-wlabel { fill: var(--c) !important; font-size: 12.5px !important; }
+.dg-wire.tone-ink .dg-wlabel, .dg-wire.tone-dim .dg-wlabel { fill: var(--ink-2) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .dg-wire.flow .dg-flow { animation: dg-march 0.9s linear infinite; }
+}
+@keyframes dg-march { to { stroke-dashoffset: -14; } }
+
+.dg-region rect { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.dg-region.fill rect { fill: var(--c-soft); stroke-dasharray: none; stroke-opacity: 0.4; }
+.dg-cap, .dg-txt.k-cap {
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  fill: var(--ink-2) !important;
+}
+.dg-region .dg-cap { fill: var(--c) !important; }
+.dg-txt.k-lbl { font-weight: 700; }
+.dg-txt.k-sub { fill: var(--ink-2); font-size: 13px; }
+.dg-txt.k-quote { font-style: italic; fill: var(--ink-2); font-size: 13.5px; }
+.dg-txt.k-big { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+.dg-txt.t-accent { fill: var(--accent); }
+.dg-txt.t-wire { fill: var(--wire); }
+.dg-txt.t-ok { fill: var(--ok); }
+.dg-txt.t-bad { fill: var(--bad); }
+.dg-txt.t-dim { fill: var(--ink-3); }
+
+/* highlight: dim everything that isn't in the active group */
+.dg [data-g], .dg .dg-node, .dg .dg-wire, .dg .dg-txt { transition: opacity var(--dur) var(--ease-out); }
+.dg.has-active :is(.dg-node, .dg-wire, .dg-txt, .dg-region):not(.on) { opacity: 0.16; }
+.dg.has-active .dg-node.on .dg-box { stroke-width: 2.5; }
+.dg.has-active .dg-wire.on .dg-line { stroke-width: 3; }
+
+/* ============ shared readouts ============ */
+.readout {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.panel { background: var(--surface); border-radius: var(--radius-lg); }
+.ctl-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.75rem; align-items: center; margin: 0.4rem 0 0.9rem; }
+.ctl-row .grow { flex: 1 1 10rem; min-width: 0; }
+input[type='range'].scrub { width: 100%; accent-color: var(--mark); cursor: ew-resize; }
+
+/* ============ server console (always a dark screen) ============ */
+.console {
+  border: 1px solid var(--console-edge);
+  background: var(--console);
+  color: var(--console-ink);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  padding: 0.6rem 0.85rem 0.7rem;
+  min-width: 0;
+  overflow: hidden;
+  color-scheme: dark;
+}
+.console-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--console-fg); margin-bottom: 0.3rem; }
+.console-h > span { white-space: nowrap; }
+.console-h .cmd { font-family: var(--font-mono); font-size: 0.72rem; color: var(--console-dim); }
+.console pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console .c-dim { color: var(--console-dim); }
+.console .c-ok { color: var(--console-ok); }
+.console .c-bad { color: var(--console-bad); }
+.console .c-amb { color: var(--console-fg); }
+
+/* one plain line above an interactive figure: what to press or drag */
+.plate-hint { margin: 0 0 0.6rem; font-size: var(--step--1); color: var(--ink-2); }
+.plate-hint::before { content: '→ '; color: var(--accent); font-family: var(--font-mono); }

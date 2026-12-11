@@ -1,0 +1,197 @@
+---
+/**
+ * Stacked cache layers over time, with a slider and a cost counter.
+ *
+ *   <Scrubber title="..." max={45} unit="min" ticks={[0, 15, 45]} counterLabel="GitHub calls"
+ *     layers={[{ label: 'Whole answer', segments: [{ from: 0, to: 15, label: 'fresh', tone: 'accent', stop: true }] }]} />
+ *
+ * Layers are read top-down until one answers the request (`stop`).
+ */
+import Plate from './Plate.astro';
+
+interface Segment {
+  from: number; to: number; label: string;
+  /** shorter label for the phone layout; dropped if it still doesn't fit */
+  short?: string;
+  tone?: string; calls?: number; full?: boolean;
+  /** this layer answers the request; layers below aren't reached */
+  stop?: boolean;
+  /** this layer answers right away, and the layers below run in the background */
+  background?: boolean;
+  /** plain sentence for screen readers */
+  says?: string;
+}
+interface Layer { label: string; sub?: string; segments: Segment[] }
+interface Props {
+  /** One plain line above the figure: what to press or drag */
+  hint?: string;
+  layers: Layer[];
+  max: number;
+  unit?: string;
+  ticks?: number[];
+  initial?: number;
+  step?: number;
+  title?: string;
+  caption?: string;
+  counterLabel?: string;
+  axisLabel?: string;
+}
+const { hint, layers, max, unit = '', ticks = [], initial = 0, step = 0.5, title, caption, counterLabel = 'calls', axisLabel = 'since the last fetch' } = Astro.props;
+
+// Two drawings of the same chart: labels to the left on wide screens, labels
+// above each bar on phones, so nothing scrolls sideways or gets cut off.
+const CHAR = 7.6; // width of one 12.5px mono character, near enough
+const layouts = [
+  { id: 'wide', W: 760, left: 170, right: 12, top: 16, labelH: 0, barH: 38, gap: 16, font: 12.5 },
+  { id: 'narrow', W: 360, left: 2, right: 2, top: 4, labelH: 20, barH: 30, gap: 14, font: 12.5 },
+].map((L) => {
+  const plot = L.W - L.left - L.right;
+  const rowH = L.labelH + L.barH + L.gap;
+  const H = L.top + layers.length * rowH + 34;
+  const X = (t: number) => L.left + (t / max) * plot;
+  const barY = (i: number) => L.top + i * rowH + L.labelH;
+  return { ...L, plot, rowH, H, X, barY, axisY: H - 30 };
+});
+const fits = (text: string, w: number) => text.length * CHAR + 16 <= w;
+const segLabel = (s: Segment, w: number, narrow: boolean) => {
+  if (!narrow && fits(s.label, w)) return s.label;
+  if (s.short && fits(s.short, w)) return s.short;
+  if (narrow && fits(s.label, w)) return s.label;
+  return '';
+};
+const aria = `${title ?? 'Timeline'}. ${layers.map((l) => `${l.label}: ${l.segments.map((s) => `${s.from} to ${s.to} ${unit}, ${s.says ?? s.label}`).join('; ')}`).join('. ')}`;
+---
+
+<Plate hint={hint} title={title} caption={caption} class="scrub" data-scrub data-max={max} data-unit={unit} data-layers={JSON.stringify(layers)} data-counter={counterLabel}>
+  <div class="ctl-row">
+    <label class="grow">
+      <span class="scrub-t readout"><output data-t>{initial} {unit}</output> {axisLabel}</span>
+      <input class="scrub" type="range" min="0" max={max} step={step} value={initial} data-range aria-label={axisLabel} />
+    </label>
+  </div>
+  <p class="readout scrub-count" data-count aria-live="polite">– {counterLabel}</p>
+  <div class="scrub-box">
+    {layouts.map((L) => {
+      const narrow = L.id === 'narrow';
+      return (
+        <svg class={`dg-svg scrub-svg scrub-${L.id}`} viewBox={`0 0 ${L.W} ${L.H}`} role="img" aria-label={aria} data-plot={L.plot} style="--dg-min:0px">
+          {layers.map((l, i) => {
+            const y = L.barY(i);
+            return (
+              <g class="scrub-layer" data-layer={i}>
+                {narrow ? (
+                  <text class="dg-title scrub-lbl" x={L.left} y={y - 6}>{l.label}{l.sub && <tspan class="dg-sub mono" dx="8">{l.sub}</tspan>}</text>
+                ) : (
+                  <>
+                    <text class="dg-title" x={16} y={y + 16}>{l.label}</text>
+                    {l.sub && <text class="dg-sub mono" x={16} y={y + 33}>{l.sub}</text>}
+                  </>
+                )}
+                {l.segments.map((s, j) => {
+                  const w = L.X(s.to) - L.X(s.from) - 2;
+                  const text = segLabel(s, w, narrow);
+                  return (
+                    <g class={`scrub-seg dg-node tone-${s.tone ?? 'plain'}`} data-seg={j}>
+                      <rect class="dg-box" x={L.X(s.from) + 1} y={y} width={w} height={L.barH} rx="4" />
+                      {text && <text class="mono scrub-seg-t" x={L.X(s.from) + 9} y={y + L.barH / 2 + 4.5}>{text}</text>}
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+          <g class="scrub-axis">
+            <line x1={L.left} y1={L.axisY} x2={L.W - L.right} y2={L.axisY} />
+            {ticks.map((t, k) => (
+              <g>
+                <line x1={L.X(t)} y1={L.axisY} x2={L.X(t)} y2={L.axisY + 6} />
+                <text class="dg-sub mono" x={L.X(t)} y={L.axisY + 22} text-anchor={narrow && t === 0 ? 'start' : 'middle'}>{narrow && k < ticks.length - 1 ? t : `${t} ${unit}`}</text>
+              </g>
+            ))}
+          </g>
+          {/* the playhead only shows in the gaps between bars, so it never cuts through a label */}
+          <g class="scrub-cursor" data-cursor style={`transform: translateX(${L.X(initial) - L.left}px)`}>
+            {layers.map((_, i) => <line x1={L.left} y1={i === 0 ? 0 : L.barY(i - 1) + L.barH} x2={L.left} y2={L.barY(i) - (narrow ? L.labelH - 2 : 0)} />)}
+            <line x1={L.left} y1={L.barY(layers.length - 1) + L.barH} x2={L.left} y2={L.axisY} />
+            <rect x={L.left - 5} y={L.axisY - 5} width="10" height="10" />
+          </g>
+        </svg>
+      );
+    })}
+  </div>
+</Plate>
+
+<script>
+  interface Seg { from: number; to: number; label: string; calls?: number; full?: boolean; stop?: boolean; background?: boolean }
+  interface Layer { label: string; segments: Seg[] }
+  document.querySelectorAll<HTMLElement>('[data-scrub]').forEach((fig) => {
+    if (fig.dataset.scrubReady) return;
+    fig.dataset.scrubReady = '1';
+    const layers: Layer[] = JSON.parse(fig.dataset.layers!);
+    const max = Number(fig.dataset.max), unit = fig.dataset.unit ?? '', counter = fig.dataset.counter ?? 'calls';
+    const range = fig.querySelector<HTMLInputElement>('[data-range]')!;
+    const tOut = fig.querySelector<HTMLOutputElement>('[data-t]')!;
+    const count = fig.querySelector<HTMLElement>('[data-count]')!;
+    const svgs = [...fig.querySelectorAll<SVGSVGElement>('.scrub-svg')];
+    const update = () => {
+      const t = Number(range.value);
+      tOut.textContent = `${t} ${unit}`;
+      let stopped = false, background = false, calls = 0, full = 0;
+      const on: number[] = [];
+      const idle: boolean[] = [];
+      layers.forEach((l, i) => {
+        const j = l.segments.findIndex((s) => t >= s.from && (t < s.to || (s.to === max && t <= s.to)));
+        const s = l.segments[j];
+        on[i] = j;
+        idle[i] = stopped;
+        if (!s || stopped) return;
+        calls += s.calls ?? 0;
+        if (s.full) full++;
+        if (s.stop) stopped = true;
+        if (s.background) background = true;
+      });
+      svgs.forEach((svg) => {
+        const plot = Number(svg.dataset.plot);
+        svg.querySelector<SVGGElement>('[data-cursor]')!.style.transform = `translateX(${(t / max) * plot}px)`;
+        svg.querySelectorAll('.scrub-layer').forEach((g, i) => {
+          g.classList.toggle('idle', idle[i]);
+          g.querySelectorAll('.scrub-seg').forEach((el, k) => el.classList.toggle('on', k === on[i]));
+        });
+      });
+      const noun = calls === 1 ? counter.replace(/s$/, '') : counter;
+      count.textContent = `${calls} ${noun}${calls && background ? ', in the background' : ''}${full ? ` (${full} full download${full > 1 ? 's' : ''})` : ''}`;
+      count.dataset.waits = String(background || calls === 0 ? 0 : 1);
+    };
+    range.addEventListener('input', update);
+    update();
+  });
+</script>
+
+<style is:global>
+  .scrub .ctl-row { margin-bottom: 0.3rem; }
+  .scrub .ctl-row label { display: grid; gap: 0.25rem; }
+  .scrub-t { color: var(--ink-2); }
+  .scrub-t output { color: var(--ink); font-weight: 600; }
+  .scrub-count { margin: 0 0 0.6rem; color: var(--bad); }
+  .scrub-count[data-waits='0'] { color: var(--ok); }
+  .scrub-box { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); padding: 12px; }
+  .scrub-svg { display: block; width: 100%; height: auto; min-width: 0; overflow: visible; }
+  .scrub-narrow { display: none; }
+  @media (max-width: 600px) {
+    .scrub-wide { display: none; }
+    .scrub-narrow { display: block; }
+    .scrub-box { padding: 10px 8px; }
+  }
+  .scrub-svg text.scrub-seg-t { fill: var(--ink); font-size: 12.5px; }
+  .scrub-svg .scrub-lbl { font-size: 13.5px; }
+  .scrub-seg .dg-box { fill-opacity: 0.55; stroke-opacity: 0.6; transition: fill-opacity var(--dur), stroke-opacity var(--dur); }
+  .scrub-seg .scrub-seg-t { opacity: 0.8; }
+  .scrub-seg.on .dg-box { fill-opacity: 1; stroke-opacity: 1; stroke-width: 2.5; }
+  .scrub-seg.on .scrub-seg-t { opacity: 1; font-weight: 600; }
+  .scrub-layer.idle .dg-box { fill-opacity: 0.25; stroke-opacity: 0.3; }
+  .scrub-layer.idle .scrub-seg-t { opacity: 0.55; }
+  .scrub-axis line { stroke: var(--rule-strong); stroke-width: 1.5; }
+  .scrub-cursor line { stroke: var(--accent); stroke-width: 2; }
+  .scrub-cursor rect { fill: var(--accent); }
+  .scrub-cursor { transition: transform 60ms linear; }
+</style>

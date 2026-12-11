@@ -1,0 +1,104 @@
+---
+import type { TocItem } from '@/lib/posts';
+
+interface Props {
+  items: TocItem[];
+  /** 'rail' = sticky sidebar on wide screens, 'inline' = collapsible block on narrow ones */
+  variant: 'rail' | 'inline';
+}
+const { items, variant } = Astro.props;
+---
+
+{
+  items.length > 0 &&
+    (variant === 'rail' ? (
+      <nav class="toc toc-rail" aria-label="In this post" data-toc>
+        <p class="label">contents</p>
+        <ol>
+          {items.map((it) => (
+            <li class={`k-${it.kind}`}>
+              <a href={`#${it.id}`}>
+                {it.kind === 'note' && <span class="n">{String(it.n).padStart(2, '0')}</span>}
+                <span class="t">{it.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    ) : (
+      <details class="toc toc-inline">
+        <summary class="label">contents · {items.length}</summary>
+        <ol>
+          {items.map((it) => (
+            <li class={`k-${it.kind}`}>
+              <a href={`#${it.id}`}>
+                {it.kind === 'note' && <span class="n">{String(it.n).padStart(2, '0')}</span>}
+                <span class="t">{it.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))
+}
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-toc]');
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const native = CSS.supports('scroll-target-group: auto');
+
+    const setCurrent = (idx: number) =>
+      links.forEach((a, i) => {
+        a.classList.toggle('target-current', i === idx);
+        if (i === idx) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+
+    const compute = () => {
+      if (native) {
+        const cur = nav.querySelector('a:target-current');
+        setCurrent(links.findIndex((a) => a === cur));
+        return;
+      }
+      const line = innerHeight * 0.3;
+      let idx = -1;
+      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < line) idx = i; });
+      setCurrent(idx);
+    };
+
+    let ticking = false;
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { compute(); ticking = false; }); } };
+    if (native) document.addEventListener('scrollend', compute);
+    else addEventListener('scroll', onScroll, { passive: true });
+    compute();
+  }
+</script>
+
+<style>
+  .toc { font-family: var(--font-mono); }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc a {
+    display: grid; grid-template-columns: 2.2ch 1fr auto; gap: 0.5rem; align-items: baseline;
+    padding: 0.3rem 0.4rem 0.3rem 0.5rem; border-left: 2px solid transparent;
+    color: var(--ink-2); text-decoration: none; font-size: 0.78rem; line-height: 1.35;
+  }
+  .toc a:hover { color: var(--accent); }
+  .toc .k-heading a { grid-template-columns: 2.2ch 1fr auto; }
+  .toc .k-heading .t { grid-column: 2; }
+  .toc .n { color: var(--ink-3); }
+  .toc-rail { scroll-target-group: auto; }
+  .toc-rail .label { margin: 0 0 0.6rem 0.5rem; }
+  .toc-rail .label::before { content: '$ '; color: var(--accent); }
+  .toc-rail a.target-current { color: var(--ink); border-left-color: var(--accent); background: var(--surface); }
+  .toc-rail a.target-current .n { color: var(--accent); }
+  /* narrow screens: one quiet line that opens into the list */
+  .toc-inline { margin-bottom: 1.6rem; }
+  .toc-inline summary { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0; cursor: pointer; list-style: none; color: var(--ink-2); }
+  .toc-inline summary::-webkit-details-marker { display: none; }
+  .toc-inline summary::before { content: '▸'; color: var(--accent); transition: transform var(--dur) var(--ease-out); }
+  .toc-inline[open] summary::before { transform: rotate(90deg); }
+  .toc-inline summary:hover { color: var(--accent); }
+  .toc-inline ol { padding: 0.3rem 0 0.4rem; border-left: 1px dashed var(--edge); margin-left: 0.3rem; }
+</style>

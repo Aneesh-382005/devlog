@@ -1,0 +1,118 @@
+---
+/**
+ * A commit log you can filter by category. A strip on top shows when each
+ * commit landed; filtering dims the strip and hides the rows.
+ *
+ *   import { changelog, categories } from './changelog';
+ *   <Timeline title="The changelog" entries={changelog} categories={categories} repo="https://github.com/me/repo" />
+ *
+ * entry: { date: '2026-07-07', hash: '3bf29f5', msg: 'commit message', cats: ['correct'], problem?: '...', fix?: '...' }
+ */
+import Plate from './Plate.astro';
+
+interface Entry { date: string; hash: string; msg: string; cats: string[]; problem?: string; fix?: string }
+interface Category { id: string; label: string }
+interface Props { entries: Entry[]; categories: Category[]; title?: string; caption?: string; repo?: string }
+const { entries, categories, title, caption, repo } = Astro.props;
+
+const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+const t0 = Date.parse(sorted[0].date), t1 = Date.parse(sorted[sorted.length - 1].date);
+const W = 900, L = 20, R = 20;
+const X = (d: string) => L + ((Date.parse(d) - t0) / Math.max(1, t1 - t0)) * (W - L - R);
+// stack same-day commits upward so every one stays visible
+const dayCount = new Map<string, number>();
+const marks = sorted.map((e) => {
+  const n = dayCount.get(e.date) ?? 0;
+  dayCount.set(e.date, n + 1);
+  return { e, x: X(e.date), y: 34 - n * 12 };
+});
+const months = Array.from(new Set(sorted.map((e) => e.date.slice(0, 7))));
+const counts = Object.fromEntries(categories.map((c) => [c.id, entries.filter((e) => e.cats.includes(c.id)).length]));
+const catLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]));
+const monthName = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+---
+
+<Plate title={title} caption={caption} class="tl" data-tl>
+  <div class="ctl-row" role="group" aria-label="Filter commits" hidden data-js-only>
+    <button type="button" class="ctl" data-cat="all" aria-pressed="true">all <span class="ct">{entries.length}</span></button>
+    {categories.map((c) => (
+      <button type="button" class="ctl" data-cat={c.id} aria-pressed="false">{c.label} <span class="ct">{counts[c.id]}</span></button>
+    ))}
+  </div>
+  <div class="dg-scroll tl-strip">
+    <svg class="dg-svg" viewBox={`0 0 ${W} 64`} role="img" aria-label={`${entries.length} commits from ${sorted[0].date} to ${sorted[sorted.length - 1].date}`} style="--dg-min:560px">
+      <line class="tl-axis" x1={L} y1={46} x2={W - R} y2={46} />
+      {months.map((m) => <text class="dg-sub mono" x={X(`${m}-01`) < L ? L : X(`${m}-01`)} y={60}>{monthName(m)}</text>)}
+      {marks.map((m) => (
+        <a href={`#c-${m.e.hash.split(' ')[0]}`} class="tl-mark" data-cats={m.e.cats.join(' ')} aria-label={`${m.e.date}: ${m.e.msg}`}>
+          <rect x={m.x - 4} y={m.y} width="8" height="8" />
+        </a>
+      ))}
+    </svg>
+  </div>
+  <ol class="tl-list">
+    {[...sorted].reverse().map((e) => (
+      <li id={`c-${e.hash.split(' ')[0]}`} data-cats={e.cats.join(' ')}>
+        <details>
+          <summary>
+            <time datetime={e.date}>{e.date.slice(5)}</time>
+            {repo ? <a class="tl-hash" href={`${repo}/commit/${e.hash.split(' ')[0]}`}>{e.hash.split(' ')[0]}</a> : <code class="tl-hash">{e.hash}</code>}
+            <span class="tl-msg">{e.msg}</span>
+            <span class="tl-cats">{e.cats.map((c) => <span class="tag">{catLabel[c] ?? c}</span>)}</span>
+          </summary>
+          {(e.problem || e.fix) && (
+            <dl class="tl-pf">
+              {e.problem && (<><dt class="tag t-bug">problem</dt><dd>{e.problem}</dd></>)}
+              {e.fix && (<><dt class="tag t-fixed">fix</dt><dd>{e.fix}</dd></>)}
+            </dl>
+          )}
+        </details>
+      </li>
+    ))}
+  </ol>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tl]').forEach((fig) => {
+    if (fig.dataset.tlReady) return;
+    fig.dataset.tlReady = '1';
+    fig.querySelectorAll<HTMLElement>('[data-js-only]').forEach((el) => (el.hidden = false));
+    const btns = [...fig.querySelectorAll<HTMLButtonElement>('[data-cat]')];
+    const rows = [...fig.querySelectorAll<HTMLElement>('li[data-cats]')];
+    const marks = [...fig.querySelectorAll<SVGElement>('.tl-mark')];
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const cat = b.dataset.cat!;
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      const match = (el: Element) => cat === 'all' || (el.getAttribute('data-cats') ?? '').split(' ').includes(cat);
+      rows.forEach((r) => (r.hidden = !match(r)));
+      marks.forEach((m) => m.classList.toggle('dim', !match(m)));
+    }));
+  });
+</script>
+
+<style is:global>
+  .tl .ct { color: var(--ink-3); }
+  .tl .ctl[aria-pressed='true'] .ct { color: inherit; }
+  .tl-axis { stroke: var(--rule-strong); stroke-width: 1.5; }
+  .tl-mark rect { fill: var(--accent); transition: opacity var(--dur); }
+  .tl-mark.dim rect { opacity: 0.15; }
+  .tl-mark:hover rect, .tl-mark:focus rect { fill: var(--ink); }
+  .tl-list { list-style: none; margin: 0.8rem 0 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; }
+  .tl-list li { border-top: 1px solid var(--rule); }
+  .tl-list summary { display: grid; grid-template-columns: 3.4rem 4.6rem 1fr; gap: 0.2rem 0.8rem; padding: 0.45rem 0.2rem; cursor: pointer; list-style: none; }
+  .tl-list summary::-webkit-details-marker { display: none; }
+  .tl-list summary:hover .tl-msg { color: var(--accent); }
+  .tl-list time { color: var(--ink-3); }
+  .tl-hash { color: var(--ink-2); }
+  .tl-msg { color: var(--ink); overflow-wrap: anywhere; }
+  .tl-cats { grid-column: 3; display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.72rem; }
+  .tl-pf { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; margin: 0 0 0.6rem 8.2rem; font-family: var(--font-body); font-size: var(--step--1); }
+  .tl-pf dt { font-size: 0.75rem; }
+  .tl-pf dd { margin: 0; }
+  @media (max-width: 560px) {
+    .tl-list summary { grid-template-columns: 3.2rem 1fr; }
+    .tl-hash { display: none; }
+    .tl-msg, .tl-cats { grid-column: 2; }
+    .tl-pf { margin-left: 0.2rem; }
+  }
+</style>

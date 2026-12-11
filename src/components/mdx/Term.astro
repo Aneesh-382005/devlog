@@ -1,0 +1,191 @@
+---
+/**
+ * A term with a hover definition from src/data/glossary.ts.
+ *
+ *   <Term t="etag">ETag</Term>   or   <Term t="etag" /> for the glossary's spelling
+ *
+ * Repeats inside one note turn back into plain text. An unknown key fails the build.
+ */
+import { glossary } from '@/data/glossary';
+
+interface Props { t: string }
+const { t } = Astro.props;
+const entry = glossary[t];
+if (!entry) throw new Error(`<Term t="${t}">: no entry "${t}" in src/data/glossary.ts`);
+
+// Unique per instance (a term can appear once in each note), stable across builds.
+const g = globalThis as unknown as { __termCount?: Map<string, number> };
+g.__termCount ??= new Map();
+const n = (g.__termCount.get(t) ?? 0) + 1;
+g.__termCount.set(t, n);
+const id = `term-${t.replace(/[^\w-]/g, '_')}-${n}`;
+
+const text = Astro.slots.has('default') ? (await Astro.slots.render('default')).trim() : entry.term;
+const code = entry.kind === 'tool' || entry.kind === 'code';
+// Draft definitions start lowercase; show them as a sentence.
+const def = entry.def.charAt(0).toUpperCase() + entry.def.slice(1);
+---
+
+<span class="term-wrap"><button type="button" class:list={['term', { 'term-code': code }]} data-term={t} aria-describedby={id} aria-expanded="false" aria-controls={id}>{code ? <code set:html={text} /> : <Fragment set:html={text} />}</button><span class="term-pop" id={id} popover="manual" role={entry.href ? undefined : 'tooltip'} data-term-pop><span class="term-name">{entry.term}</span> <span class="term-def">{def}</span>{entry.href && <> <a class="term-more" href={entry.href} target="_blank" rel="noopener">read more<span class="sr-only"> about {entry.term} (opens in a new tab)</span> ↗</a></>}</span></span>
+
+<script>
+  const SUPPORTS = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+  const MARGIN = 8;
+  const hoverable = matchMedia('(hover: hover) and (pointer: fine)');
+  let closeCurrent: (() => void) | null = null;
+  let skipFocus = false;
+
+  function place(btn: HTMLElement, pop: HTMLElement) {
+    const r = btn.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    pop.style.maxWidth = `${Math.min(320, vw - MARGIN * 2)}px`;
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    let left = r.left + r.width / 2 - pw / 2;
+    left = Math.max(MARGIN, Math.min(left, vw - pw - MARGIN));
+    // below the term if it fits, otherwise above
+    let top = r.bottom + 6;
+    if (top + ph > vh - MARGIN && r.top - ph - 6 > MARGIN) top = r.top - ph - 6;
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(Math.max(MARGIN, top))}px`;
+  }
+
+  // Only the first mention of a term per note stays a term. Terms inside a
+  // figure always stay, since a widget may be read on its own.
+  document.querySelectorAll<HTMLElement>('.note').forEach((note) => {
+    const seen = new Set<string>();
+    note.querySelectorAll<HTMLElement>('.term-wrap').forEach((wrap) => {
+      if (wrap.closest('figure')) return;
+      const btn = wrap.querySelector<HTMLElement>('[data-term]');
+      if (!btn) return;
+      const key = btn.dataset.term!;
+      if (seen.has(key)) wrap.replaceWith(...btn.childNodes);
+      else seen.add(key);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach((btn) => {
+    if (btn.dataset.termReady) return;
+    btn.dataset.termReady = '1';
+    const pop = document.getElementById(btn.getAttribute('aria-controls')!) as HTMLElement | null;
+    if (!pop) return;
+    let pinned = false;
+    let hideTimer = 0;
+
+    const isOpen = () => pop.classList.contains('open');
+    const show = () => {
+      clearTimeout(hideTimer);
+      if (isOpen()) return;
+      if (closeCurrent && closeCurrent !== hide) closeCurrent();
+      closeCurrent = hide;
+      if (SUPPORTS) { try { pop.showPopover(); } catch { /* already open */ } }
+      pop.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      place(btn, pop);
+    };
+    const hide = () => {
+      clearTimeout(hideTimer);
+      pinned = false;
+      if (closeCurrent === hide) closeCurrent = null;
+      if (!isOpen()) return;
+      pop.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (SUPPORTS) { try { pop.hidePopover(); } catch { /* already closed */ } }
+    };
+    const hideSoon = () => { if (!pinned) { clearTimeout(hideTimer); hideTimer = window.setTimeout(hide, 160); } };
+
+    btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(); });
+    btn.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideSoon(); });
+    pop.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+    pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideSoon(); });
+    btn.addEventListener('focus', () => { if (!skipFocus && btn.matches(':focus-visible')) show(); });
+    btn.addEventListener('blur', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (to && pop.contains(to)) return;
+      if (!hoverable.matches || !btn.matches(':hover')) hideSoon();
+    });
+    pop.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (to && (pop.contains(to) || to === btn)) return;
+      hideSoon();
+    });
+    // Tap (or click) toggles and pins, so it stays open after the pointer leaves.
+    btn.addEventListener('click', () => {
+      if (isOpen() && pinned) { hide(); return; }
+      show();
+      pinned = true;
+    });
+    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); hide(); skipFocus = true; btn.focus(); skipFocus = false; } });
+
+    // Outside tap closes; so does Esc from anywhere while it's open.
+    document.addEventListener('pointerdown', (e) => {
+      if (!isOpen()) return;
+      const t = e.target as Node;
+      if (!btn.contains(t) && !pop.contains(t)) hide();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) hide(); });
+    // Scrolling away closes it, pinned or not, so a box never sits over the text you scrolled to.
+    let openedAt = 0;
+    btn.addEventListener('click', () => { openedAt = scrollY; });
+    addEventListener('scroll', () => {
+      if (!isOpen()) return;
+      if (!pinned || Math.abs(scrollY - openedAt) > 48) hide();
+      else place(btn, pop);
+    }, { passive: true });
+    addEventListener('resize', () => { if (isOpen()) place(btn, pop); });
+  });
+</script>
+
+<style is:global>
+  .term {
+    font: inherit;
+    color: var(--term, var(--accent));
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.24em;
+    text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
+    border-radius: 2px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .term:hover, .term[aria-expanded='true'] { text-decoration-style: solid; }
+  /* tool names and code terms: inline code, same accent and underline */
+  .prose .term-code > code { color: inherit; text-decoration: inherit; }
+
+  .term-pop {
+    /* override the UA popover box: we position it ourselves */
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    display: none;
+    width: max-content;
+    max-width: 320px;
+    padding: 0.6rem 0.75rem 0.65rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 400;
+    font-style: normal;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    z-index: 50;
+    overflow: visible;
+  }
+  .term-pop.open { display: block; }
+  .term-name { display: block; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--accent); margin-bottom: 0.15rem; }
+  .term-more { font-family: var(--font-mono); font-size: 0.75rem; white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .term-pop.open { animation: term-in 140ms var(--ease-out); }
+  }
+  @keyframes term-in { from { opacity: 0; transform: translateY(-3px); } }
+</style>

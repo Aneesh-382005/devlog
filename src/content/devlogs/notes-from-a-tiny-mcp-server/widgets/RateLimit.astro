@@ -1,0 +1,266 @@
+---
+// A sandbox of send_message's rate limiter. Nothing is sent.
+// Mirrors folio.mcp src/rate-limiter.ts and src/contact-tools.ts at 93f3ed1, so update both together.
+// The "Two at once" tab shows the race in the old KV version (4d65ab7).
+import { Plate, Term } from '@/components/mdx';
+
+const kvRace = [
+  ['A', 'reads the count from KV', 'count 2'],
+  ['B', 'reads the count from KV, before A has written', 'count 2'],
+  ['A', '2 is under 3, so it writes count 3', 'count 3'],
+  ['B', '2 is under 3, so it writes count 3 over A’s write', 'count 3'],
+  ['A', 'sends', '✉ sent'],
+  ['B', 'sends too', '✉ sent'],
+];
+const doRace = [
+  ['A', 'reaches the object first and reads the bucket', '1 left'],
+  ['B', 'waits its turn, since the object finishes A’s read and write before it looks at B', 'waiting'],
+  ['A', 'takes the last token and sends', '✉ sent'],
+  ['B', 'reads the bucket and finds it empty', '0 left'],
+  ['B', 'is refused until a token refills', 'refused'],
+];
+const raceSteps = Math.max(kvRace.length, doRace.length);
+---
+
+<Plate
+  title="Rate-limit sandbox"
+  caption="A copy of the limiter running in your browser. Nothing is sent. Each network (an IPv4 address, or an IPv6 /64) has a bucket of 3 messages, and one message refills every 8 hours."
+  class="rl" data-rl data-race-steps={raceSteps}
+>
+  <div class="rl-tabs" role="tablist" aria-label="What to try">
+    <button type="button" role="tab" id="rl-tab-send" aria-controls="rl-pane-send" aria-selected="true" data-tab="send">send messages</button>
+    <button type="button" role="tab" id="rl-tab-race" aria-controls="rl-pane-race" aria-selected="false" tabindex="-1" data-tab="race">two at once</button>
+  </div>
+
+  <div class="rl-pane" id="rl-pane-send" role="tabpanel" aria-labelledby="rl-tab-send" data-pane="send">
+    <p class="plate-hint">Press send a few times. The fourth one in a row gets refused.</p>
+    <div class="rl-grid">
+      <div class="rl-left">
+        <div class="ctl-row">
+          <button type="button" class="ctl" data-send>send a message</button>
+          <button type="button" class="ctl" data-skip>skip ahead 2 h</button>
+        </div>
+        <div class="rl-meter" aria-hidden="true">
+          <span data-slot><i></i></span><span data-slot><i></i></span><span data-slot><i></i></span>
+        </div>
+        <p class="readout rl-count" data-count></p>
+        <p class="readout rl-reset" data-reset></p>
+      </div>
+      <div class="rl-right">
+        <p class="rl-store-h"><Term t="durable-object" /> storage</p>
+        <pre class="rl-kv readout" data-kv></pre>
+        <p class="rl-ip">Named by the IP from cf-connecting-ip. An IPv6 address uses its /64, like 2001:db8:aa:bb::/64.</p>
+      </div>
+    </div>
+    <div class="rl-status" data-status aria-live="polite"></div>
+  </div>
+
+  <div class="rl-pane" id="rl-pane-race" role="tabpanel" aria-labelledby="rl-tab-race" data-pane="race" hidden>
+    <p class="plate-hint">Two messages arrive at the same moment, with one message left. Press next to step through both.</p>
+    <div class="rl-race">
+      <section class="rl-col" data-col="kv">
+        <h3 class="rl-col-h">before, with KV (3 per IP in a 24 h window)</h3>
+        <ol class="rl-steps">
+          {kvRace.map(([who, what, state]) => <li><b>{who}</b> <span>{what}</span> <span class="rl-state">{state}</span></li>)}
+        </ol>
+        <p class="rl-verdict bad" data-verdict hidden>Both read 2 before either wrote, so both sent. That makes 4 messages in the window, and KV says 3.</p>
+      </section>
+      <section class="rl-col" data-col="do">
+        <h3 class="rl-col-h">after, with a <Term t="durable-object" /></h3>
+        <ol class="rl-steps">
+          {doRace.map(([who, what, state]) => <li><b>{who}</b> <span>{what}</span> <span class="rl-state">{state}</span></li>)}
+        </ol>
+        <p class="rl-verdict" data-verdict hidden>One message went out. B waited its turn and was refused.</p>
+      </section>
+    </div>
+    <div class="ctl-row rl-race-ctl">
+      <button type="button" class="ctl" data-next>next step</button>
+      <output class="readout rl-step" data-step></output>
+    </div>
+  </div>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rl]').forEach((fig) => {
+    if (fig.dataset.rlReady) return;
+    fig.dataset.rlReady = '1';
+    const CAP = 3;
+    const REFILL_MS = 8 * 60 * 60 * 1000;
+    const ALARM_MS = CAP * REFILL_MS; // 24 h after the last send, the alarm deletes the bucket
+    const NAME = '203.0.113.7';
+    const q = <T extends HTMLElement>(s: string) => fig.querySelector<T>(s)!;
+    const kvEl = q('[data-kv]');
+    const countEl = q('[data-count]');
+    const resetEl = q('[data-reset]');
+    const statusEl = q('[data-status]');
+    const slots = [...fig.querySelectorAll<HTMLElement>('[data-slot]')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Sandbox clock: real time plus whatever "skip ahead" added.
+    let offset = 0;
+    const now = () => Date.now() + offset;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hms = (ms: number) => {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    };
+    const inWords = (ms: number) => {
+      const m = Math.max(1, Math.round(ms / 60000));
+      const h = Math.floor(m / 60);
+      return h ? `${h} h ${m % 60} min` : `${m} min`;
+    };
+
+    let bucket: { tokens: number; updatedAt: number } | null = null;
+    let alarmAt = 0;
+    const expire = () => { if (bucket && now() >= alarmAt) { bucket = null; return true; } return false; };
+    const tokensNow = () => (bucket ? Math.min(CAP, bucket.tokens + (now() - bucket.updatedAt) / REFILL_MS) : CAP);
+
+    const setStatus = (main: string, bad = false, gloss = '') => {
+      statusEl.replaceChildren();
+      const p = document.createElement('p');
+      p.className = `rl-msg${bad ? ' bad' : ''}`;
+      p.textContent = main;
+      statusEl.append(p);
+      if (gloss) {
+        const g = document.createElement('p');
+        g.className = 'rl-gloss';
+        g.textContent = gloss;
+        statusEl.append(g);
+      }
+    };
+    const shake = () => {
+      if (reduce) return;
+      fig.classList.remove('blocked');
+      void fig.offsetWidth;
+      fig.classList.add('blocked');
+    };
+
+    const render = () => {
+      expire();
+      const t = tokensNow();
+      slots.forEach((s, i) => s.style.setProperty('--fill', String(Math.max(0, Math.min(1, t - i)))));
+      const whole = Math.floor(t + 1e-9);
+      countEl.textContent = `${whole} of ${CAP} messages left`;
+      fig.classList.toggle('full', whole === 0);
+      resetEl.textContent = t >= CAP ? 'The bucket is full.' : `The next message refills in ${hms((whole + 1 - t) * REFILL_MS)}.`;
+      kvEl.textContent = bucket
+        ? `name    ${NAME}\nbucket  ${JSON.stringify({ tokens: Number(bucket.tokens.toFixed(3)), updatedAt: bucket.updatedAt })}\nalarm   ${new Date(alarmAt).toISOString()}, deletes it`
+        : `name    ${NAME}\nbucket  (nothing stored yet)`;
+    };
+
+    q('[data-send]').addEventListener('click', () => {
+      const t = now();
+      expire();
+      const tokens = tokensNow();
+      if (tokens < 1) {
+        const retryAt = Math.ceil(t + (1 - tokens) * REFILL_MS);
+        setStatus(
+          `Rate limit exceeded. Each network can send ${CAP} messages at once, then one every ${REFILL_MS / 3_600_000} hours. Try again after ${new Date(retryAt).toISOString()}.`,
+          true,
+          `The client gets this as an error. That time is ${inWords(retryAt - t)} from now.`,
+        );
+        shake();
+      } else {
+        bucket = { tokens: tokens - 1, updatedAt: t };
+        alarmAt = t + ALARM_MS;
+        setStatus('Sent. The token is used up even if the email then fails.');
+      }
+      render();
+    });
+    q('[data-skip]').addEventListener('click', () => {
+      offset += 2 * 60 * 60 * 1000;
+      const gone = expire();
+      setStatus(gone ? 'A day after the last send, the alarm deleted the bucket. The next send starts a full one.' : 'Two hours later. A quarter of a message has refilled.');
+      render();
+    });
+
+    // ---- race: both columns step together ----
+    const total = Number(fig.dataset.raceSteps);
+    let step = 0;
+    const nextBtn = q<HTMLButtonElement>('[data-next]');
+    const renderRace = () => {
+      fig.querySelectorAll<HTMLElement>('[data-col]').forEach((col) => {
+        const items = [...col.querySelectorAll<HTMLElement>('li')];
+        items.forEach((li, i) => { li.classList.toggle('done', i < step); li.classList.toggle('cur', i === step - 1); });
+        col.querySelector<HTMLElement>('[data-verdict]')!.hidden = step < total;
+      });
+      q('[data-step]').textContent = step ? `step ${step} of ${total}` : '';
+      nextBtn.textContent = step >= total ? 'start over' : 'next step';
+    };
+    nextBtn.addEventListener('click', () => { step = step >= total ? 0 : step + 1; renderRace(); });
+
+    // ---- tabs ----
+    const tabs = [...fig.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const pick = (b: HTMLButtonElement) => {
+      tabs.forEach((x) => { x.setAttribute('aria-selected', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+      fig.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => pick(b));
+      b.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        pick(n);
+        n.focus();
+        e.preventDefault();
+      });
+    });
+
+    let timer = 0;
+    new IntersectionObserver((es) => {
+      clearInterval(timer);
+      if (es.some((e) => e.isIntersecting)) timer = window.setInterval(render, 1000);
+    }).observe(fig);
+    render();
+    renderRace();
+  });
+</script>
+
+<style is:global>
+  /* tabs look like tabs: an underline, not a button border */
+  .rl-tabs { display: flex; gap: 1.2rem; border-bottom: 1px solid var(--rule); margin-bottom: 0.9rem; }
+  .rl-tabs [role='tab'] {
+    font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-2);
+    background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    padding: 0.45rem 0.1rem; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .rl-tabs [role='tab']:hover { color: var(--accent); }
+  .rl-tabs [role='tab'][aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  @media (pointer: coarse) { .rl-tabs [role='tab'] { min-height: 44px; } }
+
+  .rl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; padding: 0.9rem 1rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
+  .rl-left .ctl-row { margin-top: 0; }
+  .rl-meter { display: flex; gap: 6px; margin: 0.3rem 0 0.4rem; }
+  .rl-meter span { flex: 1; max-width: 4.5rem; height: 14px; border: 1.5px solid var(--accent); border-radius: 2px; overflow: hidden; }
+  .rl-meter i { display: block; height: 100%; width: calc(var(--fill, 1) * 100%); background: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) { .rl-meter i { transition: width 400ms var(--ease-out); } }
+  .rl.full .rl-meter span { border-color: var(--bad); }
+  .rl-count { margin: 0; font-size: var(--step-1); font-weight: 600; }
+  .rl.full .rl-count { color: var(--bad); }
+  .rl-reset { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .rl-store-h { margin: 0 0 0.35rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-2); }
+  .rl-kv { margin: 0; padding: 0.6rem 0.75rem; background: var(--surface-2); border-radius: var(--radius); font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rl-ip { margin: 0.5rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }
+  .rl-status { min-height: 1.6em; margin: 0.7rem 0 0; }
+  .rl-msg { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; color: var(--ok); overflow-wrap: anywhere; }
+  .rl-msg.bad { color: var(--bad); }
+  .rl-gloss { margin: 0.25rem 0 0; font-size: var(--step--1); color: var(--ink-2); }
+  .rl.blocked .rl-meter { animation: rl-shake 240ms; }
+  @keyframes rl-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+  .rl-race { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .rl-col { border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); padding: 0.7rem 0.9rem 0.8rem; min-width: 0; }
+  .rl-col-h { margin: 0 0 0.4rem; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--ink-2); }
+  .rl-steps { margin: 0; padding: 0 0 0 1.2rem; font-size: var(--step--1); line-height: 1.45; }
+  .rl-steps li { color: var(--ink-3); padding: 0.18rem 0; }
+  .rl-steps li.done { color: var(--ink); }
+  .rl-steps li.cur { color: var(--accent); }
+  .rl-steps b { font-family: var(--font-mono); margin-right: 0.3rem; }
+  .rl-state { font-family: var(--font-mono); font-size: 0.85em; color: var(--ink-3); margin-left: 0.3rem; white-space: nowrap; }
+  .rl-steps li.done .rl-state { color: var(--accent); }
+  .rl-verdict { margin: 0.6rem 0 0; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ok); }
+  .rl-verdict.bad { color: var(--bad); }
+  .rl-race-ctl { margin-top: 0.8rem; }
+  .rl-step { color: var(--ink-2); }
+  @media (max-width: 640px) { .rl-grid, .rl-race { grid-template-columns: 1fr; } }
+</style>

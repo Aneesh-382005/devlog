@@ -1,0 +1,33 @@
+---
+/** The numbered frame around every figure: <Plate title="..." caption="...">...</Plate> */
+interface Props {
+  title?: string;
+  caption?: string;
+  /** Small print under the caption: where the data came from */
+  source?: string;
+  class?: string;
+  /** One plain line above the figure saying what to press or drag */
+  hint?: string;
+  /** Make this plate span the wide column outside notes */
+  wide?: boolean;
+  [key: string]: unknown;
+}
+const { title, caption, source, hint, class: cls = '', wide = false, ...rest } = Astro.props;
+const hasCaption = Boolean(title || caption || source || Astro.slots.has('caption'));
+---
+
+<figure class:list={['plate', cls, { wide }]} {...rest}>
+  {hint && <p class="plate-hint">{hint}</p>}
+  <slot />
+  {
+    hasCaption && (
+      <figcaption>
+        <span class="plate-no" aria-hidden="true" />
+        {title && <strong class="plate-title">{title}</strong>}
+        {caption && <span class="plate-cap">{caption}</span>}
+        <slot name="caption" />
+        {source && <span class="plate-src">{source}</span>}
+      </figcaption>
+    )
+  }
+</figure>

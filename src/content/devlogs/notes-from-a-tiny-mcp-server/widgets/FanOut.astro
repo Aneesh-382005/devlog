@@ -1,0 +1,117 @@
+---
+// The REST calls without a token next to the GraphQL call with one.
+import { Plate } from '@/components/mdx';
+const MAX = 6;
+---
+
+<Plate
+  title="Without a token vs with one"
+  caption="REST needs one call per org, and the org calls can't start until the org list comes back. The GraphQL query asks for all of it at once."
+  hint="Switch between no token and with a token, and drag to change how many orgs."
+  class="fan" data-fan
+>
+  <div class="ctl-row">
+    <div class="seg" role="group" aria-label="GitHub auth">
+      <button type="button" data-auth="anon" aria-pressed="true">no token</button>
+      <button type="button" data-auth="token" aria-pressed="false">with a token</button>
+    </div>
+    <label class="grow fan-n">
+      <span class="label"><output data-n-out>2</output> orgs</span>
+      <input class="scrub" type="range" min="0" max={MAX} value="2" data-n aria-label="Number of orgs I'm in" />
+    </label>
+  </div>
+
+  <div class="fan-board">
+    <div class="fan-src">
+      <span class="fan-box fan-worker">Worker</span>
+      <div class="fan-count">
+        <output class="readout" data-total>6</output>
+        <span class="label" data-formula>requests (4 + 2)</span>
+      </div>
+      <p class="fan-budget readout" data-budget>60/hour without a token → about 10 uncached calls an hour</p>
+    </div>
+    <ol class="fan-calls" data-calls>
+      <li class="w1 anon"><span class="verb">GET</span> /users/:u/repos</li>
+      <li class="w1 anon"><span class="verb">GET</span> /users/:u/orgs</li>
+      {Array.from({ length: MAX }, (_, i) => (
+        <li class="w2 anon org" data-org={i + 1}><span class="verb">GET</span> /orgs/org-{i + 1}/repos <span class="dep">after /orgs</span></li>
+      ))}
+      <li class="w1 anon"><span class="verb">GET</span> /users/:u/events</li>
+      <li class="w1 anon"><span class="verb">GET</span> /search/issues?q=type:pr</li>
+      <li class="w1 token gql">
+        <span class="verb">POST</span> /graphql
+        <span class="gql-q">user.repositories · user.organizations → repositories · search(type:pr) → closingIssues → comments</span>
+      </li>
+      <li class="w1 token"><span class="verb">GET</span> /users/:u/events <span class="dep">ETag · at the same time as the query</span></li>
+    </ol>
+  </div>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-fan]').forEach((fig) => {
+    const n = fig.querySelector<HTMLInputElement>('[data-n]')!;
+    const nOut = fig.querySelector<HTMLOutputElement>('[data-n-out]')!;
+    const total = fig.querySelector<HTMLOutputElement>('[data-total]')!;
+    const formula = fig.querySelector<HTMLElement>('[data-formula]')!;
+    const budget = fig.querySelector<HTMLElement>('[data-budget]')!;
+    const calls = fig.querySelector<HTMLElement>('[data-calls]')!;
+    let auth = 'anon';
+    const render = (animate = true) => {
+      const k = Number(n.value);
+      nOut.textContent = String(k);
+      fig.dataset.auth = auth;
+      calls.querySelectorAll<HTMLElement>('li').forEach((li) => {
+        const show = li.classList.contains(auth) && (!li.dataset.org || Number(li.dataset.org) <= k);
+        li.hidden = !show;
+      });
+      const req = auth === 'anon' ? 4 + k : 2;
+      total.textContent = String(req);
+      formula.textContent = auth === 'anon' ? `requests (4 + ${k})` : 'requests (no matter how many orgs)';
+      budget.textContent = auth === 'anon'
+        ? `60/hour without a token → about ${Math.floor(60 / req)} uncached calls an hour`
+        : 'with a token → GitHub’s limit stops mattering at this traffic';
+      n.disabled = false;
+      if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        calls.classList.remove('go');
+        void calls.offsetWidth;
+        calls.classList.add('go');
+      }
+    };
+    fig.querySelectorAll<HTMLButtonElement>('[data-auth]').forEach((b) => b.addEventListener('click', () => {
+      auth = b.dataset.auth!;
+      fig.querySelectorAll('[data-auth]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }));
+    n.addEventListener('input', () => render(false));
+    render(false);
+  });
+</script>
+
+<style is:global>
+  .fan-n { display: grid; gap: 0.2rem; max-width: 18rem; }
+  .fan-board { display: grid; grid-template-columns: 12rem 1fr; gap: 0 2.4rem; padding: 1rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
+  .fan-src { display: grid; align-content: start; gap: 0.7rem; }
+  .fan-box { display: inline-block; justify-self: start; font-family: var(--font-mono); font-weight: 600; padding: 0.6rem 1rem; border: 1.5px solid var(--accent); border-radius: var(--radius); color: var(--accent); }
+  .fan-count output { display: block; font-size: var(--step-4); font-weight: 600; line-height: 1; color: var(--wire); }
+  .fan[data-auth='token'] .fan-count output { color: var(--ok); }
+  .fan-budget { margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+  .fan-calls { list-style: none; margin: 0; padding: 0 0 0 1.6rem; position: relative; display: grid; gap: 0.45rem; align-content: start; font-family: var(--font-mono); font-size: 0.8rem; }
+  /* the bus: one vertical line, a right-angle stub and a solid head per call */
+  .fan-calls::before { content: ''; position: absolute; left: 0; top: 1rem; bottom: 1rem; width: 2px; background: var(--wire); }
+  .fan-calls li { position: relative; padding: 0.45rem 0.7rem; border: 1.5px solid var(--wire); border-radius: var(--radius); background: var(--wire-soft); overflow-wrap: anywhere; }
+  .fan-calls li::before { content: ''; position: absolute; left: -1.6rem; top: 50%; width: calc(1.6rem - 8px); height: 2px; background: var(--wire); }
+  .fan-calls li::after { content: ''; position: absolute; left: -9px; top: calc(50% - 5px); border: 6px solid transparent; border-left: 8px solid var(--wire); border-right: 0; }
+  .fan-calls li.w2 { margin-left: 1.4rem; border-style: dashed; }
+  .fan-calls li.w2::before { left: -3rem; width: calc(3rem - 8px); }
+  .verb { color: var(--wire); font-weight: 700; margin-right: 0.4rem; }
+  .dep { color: var(--ink-3); font-size: 0.72rem; margin-left: 0.4rem; }
+  .gql-q { display: block; margin-top: 0.3rem; color: var(--ink-2); font-size: 0.74rem; }
+  .fan-calls.go li:not([hidden]) { animation: fan-in 260ms var(--ease-out) both; }
+  .fan-calls.go li.w2 { animation-delay: 220ms !important; }
+  @keyframes fan-in { from { opacity: 0; transform: translateX(-8px); } }
+  @media (max-width: 640px) {
+    .fan-board { grid-template-columns: 1fr; gap: 1rem; }
+    .fan-src { grid-template-columns: auto 1fr; align-items: center; }
+    .fan-budget { grid-column: 1 / -1; }
+  }
+</style>

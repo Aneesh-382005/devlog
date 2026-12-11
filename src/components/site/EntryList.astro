@@ -1,0 +1,45 @@
+---
+// Plain list of posts. The colored squares are the post's notes, one each.
+import { postUrl, logNo, readingMinutes, extractNotes, type Devlog } from '@/lib/posts';
+interface Props { items: { post: Devlog; number: number }[] }
+const { items } = Astro.props;
+---
+
+<ol class="entries">
+  {items.map(({ post, number }) => {
+    const n = extractNotes(post.body).length;
+    return (
+      <li>
+        <a href={postUrl(post.id)}>
+          <span class="e-no">{logNo(number)}</span>
+          <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
+          <span class="e-title">{post.data.title}{post.data.draft && <span class="tag t-bug"> draft</span>}</span>
+          <span class="e-meta">{n ? `${n} notes · ` : ''}{readingMinutes(post.body)} min</span>
+          <span class="e-sum">{post.data.subtitle ?? post.data.summary}</span>
+        </a>
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  .entries { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); }
+  .entries li + li { border-top: 1px solid var(--rule); }
+  .entries a {
+    display: grid; grid-template-columns: 3.5rem 6.5rem 1fr auto; gap: 0.15rem 1rem; align-items: baseline;
+    padding: 0.7rem 0.4rem; color: var(--ink); text-decoration: none; border-radius: var(--radius);
+  }
+  .entries a:hover { background: var(--surface); }
+  .entries a:hover .e-title { color: var(--accent); }
+  .e-no, time, .e-meta { color: var(--ink-3); font-size: 0.8rem; }
+  .e-title { font-weight: 600; }
+  .e-sum { grid-column: 3 / -1; color: var(--ink-2); font-size: 0.82rem; }
+  .e-sum::before { content: '# '; color: var(--accent); }
+  @media (max-width: 600px) {
+    .entries a { grid-template-columns: 3rem 1fr; }
+    time { grid-column: 2; grid-row: 2; }
+    .e-title { grid-column: 2; grid-row: 1; }
+    .e-meta { grid-column: 2; }
+    .e-sum { grid-column: 2; }
+  }
+</style>

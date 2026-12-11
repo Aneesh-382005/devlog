@@ -1,0 +1,6 @@
+---
+/** Content that shows in `astro dev` but never in a build. */
+const show = import.meta.env.DEV;
+---
+
+{show && <div class="draft-only"><slot /></div>}

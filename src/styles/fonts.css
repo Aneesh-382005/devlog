@@ -1,0 +1,5 @@
+/* Self-hosted fonts. Swap faces here and update the --font-* tokens in tokens.css. */
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght-italic.css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource-variable/ibm-plex-sans/wght-italic.css';

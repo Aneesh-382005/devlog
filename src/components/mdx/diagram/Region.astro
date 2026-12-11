@@ -1,0 +1,18 @@
+---
+/** A dashed boundary in a diagram: <Region x={200} y={20} w={490} h={430} label="CLOUDFLARE" /> */
+interface Props {
+  x: number; y: number; w: number; h: number;
+  label?: string;
+  tone?: 'ink' | 'accent' | 'wire' | 'ok' | 'bad' | 'dim';
+  labelPos?: 'top-start' | 'bottom-end';
+  fill?: boolean;
+  g?: string;
+}
+const { x, y, w, h, label, tone = 'dim', labelPos = 'top-start', fill = false, g } = Astro.props;
+const [lx, ly, anchor] = labelPos === 'top-start' ? [x + 14, y + 20, 'start'] : [x + w - 12, y + h - 10, 'end'];
+---
+
+<g class:list={['dg-region', `tone-${tone}`, { fill }]} data-g={g}>
+  <rect x={x} y={y} width={w} height={h} rx="2" />
+  {label && <text class="dg-cap" x={lx} y={ly} text-anchor={anchor}>{label}</text>}
+</g>

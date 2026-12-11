@@ -1,0 +1,29 @@
+---
+/** Links for replying to a post. Discussions shows once FEEDBACK.discuss[repo].discussions is on. */
+import { discussConfig } from '@/lib/feedback';
+
+interface Props { repo: string }
+const { repo } = Astro.props;
+const cfg = discussConfig(repo);
+const base = `https://github.com/${repo}`;
+const links = [
+  ...(cfg?.discussions ? [{ href: `${base}/discussions`, label: 'discussions' }] : []),
+  { href: `${base}/issues`, label: 'issues' },
+  { href: base, label: 'source' },
+];
+const dev = import.meta.env.DEV;
+---
+
+<nav class="talk" aria-label={`Talk about ${repo} on GitHub`}>
+  <ul>
+    {links.map((l) => <li><a href={l.href}>{l.label} ↗</a></li>)}
+  </ul>
+</nav>
+{dev && !cfg?.discussions && <p class="draft-only">The Discussions link is hidden until Discussions is on for {repo}. Set FEEDBACK.discuss["{repo}"].discussions in src/site.config.mjs.</p>}
+
+<style>
+  .talk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.9rem; margin: 0.4rem 0 1.8rem; font-family: var(--font-mono); font-size: 0.82rem; }
+  ul { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; list-style: none; margin: 0; padding: 0; }
+  li + li::before { content: '·'; color: var(--ink-3); margin-right: 0.9rem; }
+  a { color: var(--accent); overflow-wrap: anywhere; }
+</style>

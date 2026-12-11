@@ -1,0 +1,338 @@
+---
+/**
+ * A button that calls one read-only folio.mcp tool from the browser and shows the result.
+ *
+ *   <RunTool tool="get_repo_detail" args={{ owner: 'Aneesh-382005', repo: 'folio.mcp' }} />
+ *
+ * Never add send_message: it sends a real email.
+ * If the call fails, it shows public/snapshots/<tool>.json with its date.
+ */
+import { glossary } from '@/data/glossary';
+
+interface Props {
+  tool: 'get_profile' | 'get_recent_work' | 'get_repo_detail';
+  args?: Record<string, unknown>;
+  /** Path of the saved response; defaults to /snapshots/<tool>.json */
+  snapshot?: string;
+  /** Add a line checking that content[0].text and structuredContent hold the same JSON */
+  checkSame?: boolean;
+}
+const { tool, args = {}, snapshot = `/snapshots/${tool}.json`, checkSame = false } = Astro.props;
+if ((tool as string) === 'send_message') throw new Error('<RunTool>: send_message sends real email. Use the sandbox instead.');
+const argText = Object.keys(args).length ? `{ ${Object.entries(args).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')} }` : '';
+const what = glossary[tool]?.def;
+const hint = `${what ? `Returns ${what.replace(/\.$/, '')}. ` : ''}Calls the real server, read-only.`;
+---
+
+<div class="rt" data-rt data-tool={tool} data-args={JSON.stringify(args)} data-snapshot={snapshot} data-check-same={checkSame ? '1' : undefined}>
+  <code class="rt-cmd"><span class="rt-dim">tools/call</span> <span class="rt-tool">{tool}</span>{argText && <span class="rt-args">{argText}</span>}</code>
+  <p class="rt-hint">{hint}</p>
+  <button type="button" class="rt-btn rt-run" data-run>run it</button>
+  <div class="rt-out" data-out hidden>
+    <p class="rt-status" data-status aria-live="polite"></p>
+    <div class="rt-sum" data-sum></div>
+    <p class="rt-why" data-why hidden></p>
+    <div class="rt-actions" data-actions hidden>
+      <button type="button" class="rt-btn" data-view aria-haspopup="dialog">view full JSON</button>
+    </div>
+  </div>
+  <noscript><p class="rt-hint">Needs JavaScript. Saved response: <a href={snapshot}>{snapshot}</a></p></noscript>
+
+  <dialog class="rt-dlg" data-dlg aria-labelledby={`rt-${tool}-h`}>
+    <div class="rt-dlg-in">
+      <header class="rt-dlg-h">
+        <h2 id={`rt-${tool}-h`}><span class="rt-dim">result of</span> {tool}</h2>
+        <div class="rt-dlg-tools">
+          <button type="button" class="btn" data-collapse>collapse</button>
+          <button type="button" class="btn" data-copy>copy JSON</button>
+          <button type="button" class="btn" data-close>close</button>
+        </div>
+      </header>
+      <p class="rt-dlg-src readout" data-src></p>
+      <output class="rt-copied readout" data-copied aria-live="polite"></output>
+      <div class="rt-tree" data-tree tabindex="-1"></div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { run, fmtBytes, type RunOutcome } from '@/lib/live';
+  import { renderTree, setAll } from '@/lib/jsontree';
+
+  const day = (iso?: string) => (iso ? iso.slice(0, 10) : '');
+  const longDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const list = (names: string[], n = 3) => (names.length <= n ? names.join(', ') : `${names.slice(0, n).join(', ')} and ${names.length - n} more`);
+
+  /** Rows of [label, value] for the inline summary. Values are plain text. */
+  function summarize(tool: string, sc: Record<string, any> | undefined): [string, string][] {
+    if (!sc) return [['result', 'no structuredContent']];
+    if (tool === 'get_recent_work') {
+      const repos: any[] = sc.recentWork ?? [];
+      const prs: any[] = sc.pullRequests ?? [];
+      const merged = prs.filter((p) => p.state === 'merged' || p.merged_at).length;
+      const linked = prs.filter((p) => (p.linked_issues ?? []).length > 0).length;
+      return [
+        ['repos', `${repos.length} · ${list(repos.map((r) => r.name ?? String(r.full_name ?? '').split('/').pop()))}`],
+        ['PRs', `${prs.length} (${merged} merged, ${linked} with linked issues)`],
+      ];
+    }
+    if (tool === 'get_repo_detail') {
+      const langs = Object.entries((sc.languages ?? {}) as Record<string, number>);
+      const total = langs.reduce((a, [, b]) => a + b, 0);
+      const top = langs.sort((a, b) => b[1] - a[1])[0];
+      return [
+        ['repo', sc.full_name ?? sc.name ?? ''],
+        ...(sc.readme?.text ? [['README', `${sc.readme.text.length.toLocaleString('en-US')} characters`] as [string, string]] : []),
+        ['language', top ? `${top[0]} (${Math.round((top[1] / total) * 100)}%)` : sc.primary_language ?? 'none'],
+        ['tree', Array.isArray(sc.tree) ? `${sc.tree.length} files and folders` : 'not included'],
+        ['pushed', day(sc.last_pushed_at)],
+      ];
+    }
+    if (tool === 'get_profile') {
+      const links = sc.links ? Object.keys(sc.links) : [];
+      return [
+        ['name', sc.name ?? ''],
+        ['links', links.join(', ')],
+      ];
+    }
+    return Object.keys(sc).slice(0, 4).map((k) => [k, typeof sc[k] === 'object' ? '…' : String(sc[k])]);
+  }
+
+  function sameJson(r: RunOutcome): boolean | null {
+    const text = r.result.content?.find((c) => c.type === 'text')?.text;
+    if (!text || !r.result.structuredContent) return null;
+    try {
+      return JSON.stringify(JSON.parse(text)) === JSON.stringify(r.result.structuredContent);
+    } catch {
+      return false;
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-rt]').forEach((box) => {
+    if (box.dataset.rtReady) return;
+    box.dataset.rtReady = '1';
+    const tool = box.dataset.tool!;
+    const args = JSON.parse(box.dataset.args ?? '{}');
+    const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const runBtn = q<HTMLButtonElement>('[data-run]');
+    const out = q('[data-out]');
+    const statusEl = q('[data-status]');
+    const sumEl = q('[data-sum]');
+    const whyEl = q('[data-why]');
+    const actions = q('[data-actions]');
+    const viewBtn = q<HTMLButtonElement>('[data-view]');
+    const dlg = q<HTMLDialogElement>('[data-dlg]');
+    const treeEl = q('[data-tree]');
+    const srcEl = q('[data-src]');
+    const copied = q<HTMLOutputElement>('[data-copied]');
+    let current: RunOutcome | null = null;
+    let treeFor: RunOutcome | null = null;
+
+    const status = (parts: string[], cls = '') => {
+      statusEl.className = `rt-status ${cls}`;
+      statusEl.textContent = `→ ${parts.join(' · ')}`;
+    };
+
+    const render = (r: RunOutcome) => {
+      current = r;
+      // A saved response shows its capture date, not the timing it had back then.
+      const parts = r.source === 'snapshot' ? [tool, `saved ${day(r.at)}`, fmtBytes(r.bytes)] : [tool, String(r.status), `${r.ms} ms`, fmtBytes(r.bytes)];
+      status(parts, r.source === 'live' ? 'ok' : 'saved');
+      const rows = summarize(tool, r.result.structuredContent);
+      if (box.dataset.checkSame) {
+        const same = sameJson(r);
+        rows.push(['fields', same === null ? 'only one field present' : same ? 'content[0].text and structuredContent hold the same JSON' : 'content[0].text and structuredContent differ']);
+      }
+      const dl = document.createElement('dl');
+      for (const [k, v] of rows) {
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        dl.append(dt, dd);
+      }
+      sumEl.replaceChildren(dl);
+      whyEl.hidden = r.source === 'live';
+      whyEl.textContent = r.source === 'snapshot' ? `${r.reason} It was captured on ${longDay(r.at)}.` : '';
+      actions.hidden = false;
+      out.hidden = false;
+      runBtn.disabled = r.source === 'live';
+      runBtn.textContent = r.source === 'live' ? 'done' : 'try again';
+      runBtn.title = r.source === 'live' ? 'Saved for this page. Reload to call it again.' : '';
+    };
+
+    runBtn.addEventListener('click', async () => {
+      if (runBtn.disabled) return;
+      runBtn.disabled = true;
+      runBtn.setAttribute('aria-busy', 'true');
+      runBtn.textContent = 'running…';
+      out.hidden = false;
+      status([tool, 'calling'], 'busy');
+      try {
+        render(await run(tool, args, box.dataset.snapshot!));
+      } catch {
+        status([tool, 'failed'], 'bad');
+        sumEl.replaceChildren();
+        whyEl.hidden = false;
+        whyEl.textContent = 'The live call and the saved response both failed to load. Try again in a moment.';
+        runBtn.disabled = false;
+        runBtn.textContent = 'try again';
+      } finally {
+        runBtn.removeAttribute('aria-busy');
+      }
+    });
+
+    viewBtn.addEventListener('click', () => {
+      if (!current) return;
+      if (treeFor !== current) {
+        treeEl.replaceChildren(renderTree(current.result, { openDepth: 1 }));
+        treeFor = current;
+      }
+      srcEl.textContent =
+        current.source === 'live'
+          ? `Live call at ${new Date(current.at).toLocaleTimeString()}. ${fmtBytes(current.bytes)}, ${current.ms} ms.`
+          : `Saved response, captured ${longDay(current.at)}. ${fmtBytes(current.bytes)}.`;
+      copied.textContent = '';
+      dlg.showModal();
+      treeEl.focus();
+    });
+
+    const close = () => dlg.close();
+    q('[data-close]').addEventListener('click', close);
+    // Clicking the backdrop (the dialog element itself, outside the inner box) closes it.
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    // Esc closes natively. Put focus back on the button that opened it.
+    dlg.addEventListener('close', () => viewBtn.focus());
+    q('[data-collapse]').addEventListener('click', () => setAll(treeEl, false));
+    q('[data-copy]').addEventListener('click', async () => {
+      if (!current) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(current.result, null, 2));
+        copied.textContent = 'Copied.';
+      } catch {
+        copied.textContent = 'Your browser blocked copying.';
+      }
+    });
+  });
+</script>
+
+<style is:global>
+  .rt {
+    margin: 1.4rem 0;
+    background: var(--console);
+    color: var(--console-ink);
+    border: 1px solid var(--console-edge);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    padding: 0.65rem 0.85rem 0.7rem;
+    color-scheme: dark;
+    min-width: 0;
+  }
+  .rt-cmd { display: block; font-family: inherit; font-size: inherit; background: none; padding: 0; min-width: 0; }
+  .rt-args { display: block; color: var(--console-dim); padding-left: 2ch; overflow-wrap: break-word; }
+  .rt-cmd::before { content: '$ '; color: var(--console-fg); }
+  .rt-tool { color: var(--console-fg); font-weight: 600; }
+  .rt-dim { color: var(--console-dim); }
+  .rt-btn {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--console);
+    background: var(--console-fg);
+    border: 1.5px solid var(--console-fg);
+    border-radius: var(--radius);
+    padding: 0.35rem 0.8rem;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background-color var(--dur), color var(--dur);
+  }
+  .rt-btn:hover { background: transparent; color: var(--console-fg); }
+  .rt-btn:disabled { cursor: default; background: transparent; color: var(--console-dim); border-color: var(--console-edge); }
+  .rt-btn[aria-busy='true'] { cursor: progress; }
+  .rt-btn:focus-visible { outline: 2px solid var(--console-fg); outline-offset: 2px; }
+  .rt-actions .rt-btn { background: transparent; color: var(--console-fg); }
+  .rt-actions .rt-btn:hover { background: var(--console-fg); color: var(--console); }
+  .rt-hint { margin: 0.35rem 0 0.55rem; color: var(--console-dim); font-family: var(--font-body); font-size: 0.82rem; }
+  .rt-out { margin-top: 0.55rem; border-top: 1px dashed var(--console-edge); padding-top: 0.5rem; }
+  .rt-status { margin: 0 0 0.35rem; font-weight: 600; overflow-wrap: anywhere; }
+  .rt-status.ok { color: var(--console-ok); }
+  .rt-status.saved { color: var(--console-fg); }
+  .rt-status.bad { color: var(--console-bad); }
+  .rt-status.busy::after { content: ''; display: inline-block; width: 0.55em; height: 1em; margin-left: 0.3em; vertical-align: -0.15em; background: currentColor; animation: blink 1.1s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) { .rt-status.busy::after { animation: none; } }
+  .rt-sum { min-width: 0; }
+  .rt-sum dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1rem 1rem; margin: 0; }
+  .rt-sum dt { color: var(--console-dim); }
+  .rt-sum dd { margin: 0; overflow-wrap: anywhere; }
+  .rt-why { margin: 0.45rem 0 0; color: var(--console-dim); font-family: var(--font-body); font-size: 0.8rem; }
+  .rt-actions { margin-top: 0.55rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rt-out:not([hidden]) { animation: rt-in 180ms var(--ease-out); }
+  }
+  @keyframes rt-in { from { opacity: 0; transform: translateY(-3px); } }
+  @media (max-width: 460px) {
+    .rt-sum dl { grid-template-columns: 1fr; }
+    .rt-sum dd { margin-bottom: 0.25rem; }
+  }
+
+  /* ---- full response dialog ---- */
+  html:has(.rt-dlg[open]) { overflow: hidden; }
+  .rt-dlg {
+    width: min(56rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 3rem);
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .rt-dlg[open] { display: flex; flex-direction: column; }
+  .rt-dlg::backdrop { background: rgb(20 16 28 / 0.6); }
+  .rt-dlg-in { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .rt-dlg-h {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem; border-bottom: 1px dashed var(--edge);
+  }
+  .rt-dlg-h h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+  .rt-dlg-h .rt-dim { color: var(--ink-2); font-weight: 400; }
+  .rt-dlg-tools { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .rt-dlg-src { margin: 0.6rem 1rem 0; color: var(--ink-2); }
+  .rt-copied { margin: 0 1rem; color: var(--ok); min-height: 1.2em; display: block; }
+  .rt-tree { overflow: auto; padding: 0.4rem 1rem 1.2rem; flex: 1; min-height: 0; overscroll-behavior: contain; }
+  .rt-tree:focus { outline: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rt-dlg[open] { animation: rt-dlg-in 200ms var(--ease-out); }
+  }
+  @keyframes rt-dlg-in { from { opacity: 0; transform: translateY(10px); } }
+  @media (max-width: 640px) {
+    .rt-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  }
+
+  /* ---- JSON tree ---- */
+  .jt { font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; }
+  .jt details > summary { cursor: pointer; list-style: none; padding: 0.05rem 0; border-radius: 3px; }
+  .jt details > summary::-webkit-details-marker { display: none; }
+  .jt details > summary::before { content: '▸'; display: inline-block; width: 1.1em; color: var(--accent); transition: transform var(--dur) var(--ease-out); }
+  .jt details[open] > summary::before { transform: rotate(90deg); }
+  .jt details > summary:hover { background: var(--surface-2); }
+  .jt details[open] > summary .jt-pre { color: var(--ink-3); }
+  .jt-kids { padding-left: 1.1em; margin-left: 0.35em; border-left: 1px dashed var(--rule); }
+  .jt-row { padding-left: 1.1em; overflow-wrap: anywhere; }
+  .jt-k { color: var(--accent); }
+  .jt-i { color: var(--ink-3); }
+  .jt-p, .jt-pre { color: var(--ink-2); }
+  .jt-s { color: var(--ok); white-space: pre-wrap; }
+  .jt-n, .jt-b { color: var(--wire); }
+  .jt-null { color: var(--ink-3); }
+  .jt-more {
+    font: inherit; font-size: 0.72rem; color: var(--ink-2); background: var(--surface-2);
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.4rem; cursor: pointer;
+  }
+  .jt-more:hover { color: var(--accent); border-color: var(--accent); }
+  .jt-page { margin: 0.2rem 0 0.2rem 1.1em; }
+</style>

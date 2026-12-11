@@ -1,0 +1,83 @@
+---
+// Which field of a tool result each client reads. The data is a real get_repo_detail response from 2026-11-08.
+import { Plate } from '@/components/mdx';
+import bundle from '../outputs/before-after-bundle.json';
+
+const b = bundle.content_vs_structured_repo_detail;
+const nowText = b.after_live_cc5874f.content[0].text as string;
+const structured = b.after_live_cc5874f.structuredContent as Record<string, any>;
+
+const summarize = (o: Record<string, any>) => {
+  const keys = Object.keys(o);
+  // The call asked for max_readme_chars 600 and max_tree_entries 8, so say so
+  // rather than count the "[truncated at 600 characters]" note as README.
+  const cut = String(o.readme?.text ?? '').match(/\[truncated at (\d+) characters\]\s*$/);
+  const readme = !o.readme?.text ? 'no README' : cut ? `README cut to ${cut[1]} characters` : `${o.readme.text.length} characters of README`;
+  const limit = (b.args as { max_tree_entries?: number }).max_tree_entries;
+  const tree = Array.isArray(o.tree) ? `${o.tree.length} tree entries${limit ? ` (capped at ${limit})` : ''}` : 'no tree';
+  const langs = o.languages ? Object.keys(o.languages).join(', ') : '';
+  return `${keys.length} fields, ${readme}, ${tree}, languages ${langs}`;
+};
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s);
+const view = { content: clip(nowText, 400), structured: summarize(structured), readmeStart: clip(structured.readme?.text ?? '', 160) };
+---
+
+<Plate
+  title="Which field does the model read?"
+  caption="Claude and ChatGPT behave the way they did when I tested them. Claude read only structuredContent, and ChatGPT seemed to read both."
+  hint="Pick a client to see which field reaches the model."
+  class="cs" data-cs
+>
+  <div class="ctl-row">
+    <div class="seg" role="group" aria-label="Client">
+      <button type="button" data-client="claude" aria-pressed="true">Claude</button>
+      <button type="button" data-client="chatgpt" aria-pressed="false">ChatGPT</button>
+    </div>
+  </div>
+  <div class="cs-fields">
+    <section class="cs-field" data-field="content">
+      <header><code>content[0].text</code><span class="cs-reads label">model reads this</span></header>
+      <pre>{view.content}</pre>
+    </section>
+    <section class="cs-field" data-field="structured">
+      <header><code>structuredContent</code><span class="cs-reads label">model reads this</span></header>
+      <p class="readout">{view.structured}</p>
+      <pre class="cs-readme">{view.readmeStart}</pre>
+    </section>
+  </div>
+  <p class="cs-verdict" data-verdict aria-live="polite"></p>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cs]').forEach((fig) => {
+    let client = 'claude';
+    const reads: Record<string, string[]> = { claude: ['structured'], chatgpt: ['content', 'structured'] };
+    const verdicts: Record<string, string> = {
+      claude: 'Sees the full object.',
+      chatgpt: 'Sees the same object twice, once as text and once as JSON.',
+    };
+    const render = () => {
+      fig.querySelectorAll<HTMLElement>('[data-field]').forEach((f) => f.classList.toggle('read', reads[client].includes(f.dataset.field!)));
+      fig.querySelector('[data-verdict]')!.textContent = verdicts[client];
+    };
+    fig.querySelectorAll<HTMLButtonElement>('[data-client]').forEach((b) => b.addEventListener('click', () => {
+      client = b.dataset.client!; fig.querySelectorAll('[data-client]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
+    }));
+    render();
+  });
+</script>
+
+<style is:global>
+  .cs-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .cs-field { border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); padding: 0.6rem 0.75rem; min-width: 0; opacity: 0.45; transition: opacity var(--dur), border-color var(--dur); }
+  .cs-field.read { opacity: 1; border-color: var(--accent); }
+  .cs-field header { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.4rem; }
+  .cs-field code { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; }
+  .cs-reads { visibility: hidden; color: var(--accent); }
+  .cs-field.read .cs-reads { visibility: visible; }
+  .cs-field pre { margin: 0; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 11rem; overflow: auto; color: var(--ink-2); }
+  .cs-field p { margin: 0 0 0.4rem; font-size: 0.78rem; }
+  .cs-verdict { margin: 0.7rem 0 0; font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); min-height: 1.5em; }
+  .cs-verdict::before { content: '→ '; color: var(--ink-3); }
+  @media (max-width: 640px) { .cs-fields { grid-template-columns: 1fr; } }
+</style>

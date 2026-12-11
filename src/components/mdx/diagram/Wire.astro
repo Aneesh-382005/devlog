@@ -1,0 +1,51 @@
+---
+/**
+ * A right-angled connector: <Wire from={[170, 74]} to={[234, 116]} route="hvh" /> or <Wire points={[...]} />
+ * A diagonal segment fails the build.
+ */
+import { routePoints, wireGeometry, labelPoint, type Pt, type Route, type Heads } from '@/lib/geometry';
+
+interface Props {
+  from?: Pt;
+  to?: Pt;
+  points?: Pt[];
+  route?: Route;
+  mid?: number;
+  head?: Heads;
+  tone?: 'ink' | 'accent' | 'wire' | 'ok' | 'bad' | 'dim';
+  dashed?: boolean;
+  flow?: boolean;
+  label?: string;
+  labelAt?: Pt;
+  labelAnchor?: 'start' | 'middle' | 'end';
+  /** Put the label below the line instead of above (horizontal wires) */
+  labelBelow?: boolean;
+  mono?: boolean;
+  g?: string;
+  hl?: string;
+  id?: string;
+}
+
+const { from, to, points, route, mid, head = 'end', tone = 'ink', dashed = false, flow = false, label, labelAt, labelAnchor, labelBelow = false, mono = true, g, hl, id } = Astro.props;
+if (!points && !(from && to)) throw new Error('<Wire> needs `points` or `from` + `to`');
+const pts: Pt[] = points ?? routePoints(from!, to!, route, mid);
+const geo = wireGeometry(pts, head);
+let lx = 0, ly = 0, anchor = labelAnchor ?? 'middle';
+if (label) {
+  if (labelAt) { [lx, ly] = labelAt; }
+  else {
+    const lp = labelPoint(pts);
+    lx = lp.at[0];
+    ly = lp.horizontal ? lp.at[1] + (labelBelow ? 17 : -8) : lp.at[1] + 4;
+    if (!lp.horizontal) { lx += 8; anchor = labelAnchor ?? 'start'; }
+  }
+}
+const groups = [g, hl].filter(Boolean).join(' ') || undefined;
+---
+
+<g class:list={['dg-wire', `tone-${tone}`, { dashed, flow }]} data-g={groups} data-hl={hl} id={id}>
+  <path class="dg-line" d={geo.d} />
+  {flow && <path class="dg-flow" d={geo.d} />}
+  {geo.heads.map((p) => <polygon class="dg-head" points={p} />)}
+  {label && <text class:list={['dg-wlabel', { mono }]} x={lx} y={ly} text-anchor={anchor}>{label}</text>}
+</g>

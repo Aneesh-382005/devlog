@@ -1,0 +1,104 @@
+---
+/**
+ * An SVG diagram built from <Node>, <Wire>, <Region> and <Txt>.
+ *
+ *   <Diagram width={900} height={470} label="What the picture shows" title="...">
+ *     <Node x={20} y={56} w={150} h={36} title="Claude" hl="clients" />
+ *     <Wire from={[170, 74]} to={[234, 116]} route="hvh" g="clients" />
+ *   </Diagram>
+ *
+ * Hovering or focusing `hl="key"` lights up everything whose `g` includes that key.
+ */
+import Plate from '../Plate.astro';
+
+interface Props {
+  width: number;
+  height: number;
+  /** Accessible description of the whole picture. Required. */
+  label: string;
+  title?: string;
+  caption?: string;
+  source?: string;
+  /** Below this width the plate scrolls sideways instead of shrinking text. */
+  minWidth?: number;
+  legend?: { key: string; label: string; tone?: string }[];
+  /** Static legend swatches (no interaction) */
+  key?: { label: string; tone: string; dashed?: boolean }[];
+  wide?: boolean;
+  bare?: boolean;
+}
+
+const { width, height, label, title, caption, source, minWidth = 680, legend = [], key = [], wide, bare = false } = Astro.props;
+const svgStyle = `--dg-min:${minWidth}px`;
+---
+
+{
+  bare ? (
+    <div class="dg dg-bare" data-dg>
+      <div class="dg-scroll">
+        <svg class="dg-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} style={svgStyle}>
+          <slot />
+        </svg>
+      </div>
+    </div>
+  ) : (
+    <Plate title={title} caption={caption} source={source} wide={wide} class="dg" data-dg>
+      {legend.length > 0 && (
+        <div class="dg-legend" role="group" aria-label="Highlight part of the diagram">
+          <span class="label">highlight</span>
+          {legend.map((l) => (
+            <button type="button" class={`dg-lg tone-${l.tone ?? 'accent'}`} data-hl-btn={l.key} aria-pressed="false">
+              {l.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="dg-scroll" tabindex="-1">
+        <svg class="dg-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} style={svgStyle}>
+          <slot />
+        </svg>
+      </div>
+      {key.length > 0 && (
+        <ul class="dg-key" aria-label="Legend">
+          {key.map((k) => (
+            <li>
+              <i class={`sw tone-${k.tone}${k.dashed ? ' dashed' : ''}`} aria-hidden="true" />
+              {k.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Plate>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dg]').forEach((fig) => {
+    if (fig.dataset.dgReady) return;
+    fig.dataset.dgReady = '1';
+    let pinned: string | null = null;
+    const els = [...fig.querySelectorAll<SVGElement>('[data-g]')];
+    const btns = [...fig.querySelectorAll<HTMLButtonElement>('[data-hl-btn]')];
+
+    const apply = (key: string | null) => {
+      fig.classList.toggle('has-active', Boolean(key));
+      els.forEach((el) => el.classList.toggle('on', Boolean(key) && (el.dataset.g ?? '').split(/\s+/).includes(key!)));
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hlBtn === pinned)));
+    };
+    btns.forEach((b) =>
+      b.addEventListener('click', () => {
+        pinned = pinned === b.dataset.hlBtn ? null : b.dataset.hlBtn!;
+        apply(pinned);
+      }),
+    );
+    fig.querySelectorAll<SVGElement>('[data-hl]').forEach((el) => {
+      const key = el.dataset.hl!;
+      const on = () => apply(key);
+      const off = () => apply(pinned);
+      el.addEventListener('pointerenter', on);
+      el.addEventListener('pointerleave', off);
+      el.addEventListener('focus', on);
+      el.addEventListener('blur', off);
+    });
+  });
+</script>

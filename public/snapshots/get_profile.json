@@ -1,0 +1,25 @@
+{
+ "tool": "get_profile",
+ "args": {},
+ "captured_at": "2026-12-11T06:10:29.385Z",
+ "status": 200,
+ "ms": 634,
+ "bytes": 621,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"name\":\"Aneesh Grover\",\"links\":{\"github\":\"https://github.com/Aneesh-382005\",\"portfolio\":\"https://www.aneeshgrover.me/\",\"resume\":\"https://www.aneeshgrover.me/Aneesh_Grover_Resume.pdf\",\"linkedin\":\"https://www.linkedin.com/in/aneesh-grover/\"}}"
+   }
+  ],
+  "structuredContent": {
+   "name": "Aneesh Grover",
+   "links": {
+    "github": "https://github.com/Aneesh-382005",
+    "portfolio": "https://www.aneeshgrover.me/",
+    "resume": "https://www.aneeshgrover.me/Aneesh_Grover_Resume.pdf",
+    "linkedin": "https://www.linkedin.com/in/aneesh-grover/"
+   }
+  }
+ }
+}

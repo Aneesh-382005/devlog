@@ -1,0 +1,58 @@
+---
+/**
+ * Two states of the same thing, one toggle. CSS only (radio inputs + :has()),
+ * so it works without JS and the arrow keys move between states.
+ *   <BeforeAfter before="No token: REST" after="With a token: GraphQL" title="..." caption="...">
+ *     <div slot="before">...diagram...</div>
+ *     <div slot="after">...diagram...</div>
+ *   </BeforeAfter>
+ */
+import Plate from './Plate.astro';
+import { uid } from '@/lib/uid';
+
+interface Props {
+  before?: string;
+  after?: string;
+  initial?: 'before' | 'after';
+  title?: string;
+  caption?: string;
+  source?: string;
+  wide?: boolean;
+}
+const { before = 'Before', after = 'After', initial = 'before', title, caption, source, wide } = Astro.props;
+const b = await Astro.slots.render('before');
+const a = await Astro.slots.render('after');
+const id = uid('ba', before, after, b, a);
+---
+
+<Plate title={title} caption={caption} source={source} wide={wide} class="ba">
+  <div class="seg ba-seg" role="radiogroup" aria-label="Choose a state">
+    <input class="sr-only ba-in-before" type="radio" name={id} id={`${id}-b`} checked={initial === 'before'} />
+    <label for={`${id}-b`}><span class="ba-dot" aria-hidden="true"></span>{before}</label>
+    <input class="sr-only ba-in-after" type="radio" name={id} id={`${id}-a`} checked={initial === 'after'} />
+    <label for={`${id}-a`}><span class="ba-dot" aria-hidden="true"></span>{after}</label>
+  </div>
+  <div class="ba-panels">
+    <div class="ba-p ba-p-before" set:html={b} />
+    <div class="ba-p ba-p-after" set:html={a} />
+  </div>
+</Plate>
+
+<style is:global>
+  .ba-seg { margin-bottom: 0.6rem; }
+  .ba-seg label {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: var(--font-mono); font-size: var(--step--2);
+    border: 1px solid var(--edge); background: var(--surface); color: var(--ink);
+    padding: 0.35rem 0.7rem; cursor: pointer;
+  }
+  .ba-seg label + input + label { margin-left: calc(-1 * var(--line)); }
+  .ba-seg input:checked + label { background: var(--ink); color: var(--surface); }
+  .ba-seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ba-dot { width: 0.6em; height: 0.6em; border: 1.5px solid currentColor; }
+  .ba-seg input:checked + label .ba-dot { background: var(--mark); border-color: var(--mark); }
+  .ba-panels { display: grid; }
+  .ba-p { grid-area: 1 / 1; min-width: 0; transition: opacity 200ms var(--ease-out), visibility 200ms; }
+  .ba:has(.ba-in-before:checked) .ba-p-after,
+  .ba:has(.ba-in-after:checked) .ba-p-before { opacity: 0; visibility: hidden; }
+</style>

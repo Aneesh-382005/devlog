@@ -1,0 +1,155 @@
+---
+import { existsSync } from 'node:fs';
+import { render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Toc from '@/components/site/Toc.astro';
+import ReadingProgress from '@/components/site/ReadingProgress.astro';
+import Comments from '@/components/site/Comments.astro';
+import { mdxComponents } from '@/components/mdx';
+import { getDevlogs, postUrl, readingMinutes, buildToc, type Devlog } from '@/lib/posts';
+import { projectInfo, projectSlug } from '@/data/projects';
+
+export async function getStaticPaths() {
+  const posts = await getDevlogs();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, prev: posts[i - 1], next: posts[i + 1] },
+  }));
+}
+
+interface Props { post: Devlog; prev?: Devlog; next?: Devlog }
+const { post, prev, next } = Astro.props;
+const { Content, headings } = await render(post);
+const d = post.data;
+const toc = buildToc(post.body ?? '', headings);
+const minutes = readingMinutes(post.body);
+const hasTerms = /<Term\b/.test(post.body ?? '');
+const project = projectInfo(d.project);
+const pslug = projectSlug(d.project);
+// Per-post share image if one was made (public/og/<slug>.png), else the site default.
+const ogFile = `og/${post.id}.png`;
+const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)) ? `/${ogFile}` : undefined;
+---
+
+<Base title={d.title} description={d.summary} type="article" published={d.date} modified={d.updated ?? d.date} tags={d.tags} image={ogImage} imageAlt={`${d.title}: ${d.subtitle ?? d.summary}`} noindex={d.draft}>
+  <ReadingProgress slot="top" />
+  <div class="post-shell">
+    <aside class="rail">
+      <div class="rail-inner"><Toc items={toc} variant="rail" /></div>
+    </aside>
+
+    <article class="post">
+      <header class="post-head">
+        <h1><span class="prompt" aria-hidden="true">$ </span><span class="cursor">{d.title}</span></h1>
+        {d.workingTitle && <p class="label wt">working title</p>}
+        {d.subtitle && <p class="subtitle"><span class="prompt" aria-hidden="true"># </span>{d.subtitle}</p>}
+        <p class="meta">
+          <time datetime={d.date.toISOString()}>{d.date.toISOString().slice(0, 10)}</time>
+          <span>{minutes} min read</span>
+          {d.repo && <a href={d.repo}>source ↗</a>}
+          {d.draft && <span class="tag t-bug">draft</span>}
+        </p>
+        {d.hook && <p class="hook">{d.hook}</p>}
+        {hasTerms && <p class="terms-hint">Words with a <span class="dotted">dotted underline</span> have a short explanation. Hover or tap one.</p>}
+      </header>
+
+      <div class="toc-narrow"><Toc items={toc} variant="inline" /></div>
+
+      <div class="post-body prose">
+        <Content components={mdxComponents} />
+      </div>
+
+      <ul class="tags" aria-label="Project and tags">
+        <li><a href={`/projects/${pslug}/`}>~/devlog/{project.name}</a></li>
+        {d.tags.map((t) => <li><a href={`/tags/${t}/`}>#{t}</a></li>)}
+      </ul>
+
+      <Comments repo={d.discuss} />
+
+      {(prev || next) && (
+        <nav class="pager" aria-label="More devlogs">
+          {prev ? <a href={postUrl(prev.id)} rel="prev"><span class="label">older</span>{prev.data.title}</a> : <span />}
+          {next && <a href={postUrl(next.id)} rel="next" class="nx"><span class="label">newer</span>{next.data.title}</a>}
+        </nav>
+      )}
+    </article>
+  </div>
+</Base>
+
+<style>
+  .post-shell {
+    --aside-w: 13rem;
+    --aside-gap: 3rem;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding: 2.5rem var(--gutter) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .rail { display: none; }
+  @media (min-width: 1180px) {
+    .post-shell { grid-template-columns: 13rem minmax(0, var(--measure)) 13rem; column-gap: 3rem; justify-content: center; }
+    .rail { display: block; }
+    .rail-inner { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; padding-bottom: 1rem; }
+    .toc-narrow { display: none; }
+  }
+  /* one column for prose and figures alike, so the right edge lines up */
+  .post { min-width: 0; width: 100%; max-width: var(--measure); font-size: var(--step-0); }
+
+  .post-head { margin-bottom: 2.4rem; font-family: var(--font-mono); }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.6rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.6rem;
+    max-width: 26ch;
+  }
+  .wt { margin: 0 0 0.4rem; }
+  .subtitle { font-size: 0.95rem; color: var(--ink-2); margin: 0 0 0.9rem; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+  .meta a { color: var(--ink-2); }
+  /* the opening line: bigger than body text, in the reading face */
+  .hook {
+    font-family: var(--font-body);
+    font-size: var(--step-2);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    max-width: 30ch;
+    margin: 1.8rem 0 0;
+    text-wrap: balance;
+  }
+  .terms-hint { font-family: var(--font-body); font-size: var(--step--1); color: var(--ink-2); margin: 1rem 0 0; }
+  .dotted { color: var(--accent); text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.24em; }
+
+  @media (max-width: 600px) {
+    .post-shell { padding-top: 1.4rem; }
+    .subtitle { font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .hook { margin-top: 1.2rem; }
+    .terms-hint { margin-top: 0.7rem; }
+    .post-head { margin-bottom: 1rem; }
+  }
+  /* short screens (phones on their side): keep the opening line on the first screen */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .post-shell { padding-top: 1.2rem; }
+    h1 { font-size: 1.5rem; max-width: none; margin-bottom: 0.3rem; }
+    .subtitle { margin-bottom: 0.4rem; }
+    .hook { font-size: var(--step-1); max-width: 44ch; margin-top: 0.9rem; }
+    .post-head { margin-bottom: 0.8rem; }
+    .terms-hint { margin-top: 0.5rem; }
+  }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; margin: 3.5rem 0 0; padding: 0; font-family: var(--font-mono); font-size: 0.78rem; }
+  .tags a { color: var(--ink-3); text-decoration: none; }
+  .tags a:hover { color: var(--accent); }
+
+  .post-body { counter-reset: plate note sidenote; }
+
+  .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; }
+  .pager a { display: grid; gap: 0.2rem; max-width: 45%; text-decoration: none; color: var(--ink); border: 1px dashed var(--edge); border-radius: var(--radius); padding: 0.6rem 0.8rem; }
+  .pager .nx { text-align: right; margin-left: auto; }
+</style>

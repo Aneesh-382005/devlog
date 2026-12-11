@@ -1,0 +1,73 @@
+---
+/**
+ * One note in a post: <Note id="four-requests" title="Four requests a second" commit="3bf29f5" repo={REPO}>...</Note>
+ * src/lib/posts.ts reads the attributes from the MDX source, so keep them plain strings.
+ */
+import { deepDiveUrl } from '@/lib/feedback';
+
+interface Props {
+  id: string;
+  title: string;
+  /** Short commit hash(es) this note is about (shown small in the footer) */
+  commit?: string | string[];
+  /** Repo URL used for the commit link */
+  repo?: string;
+  /** false hides the "ask for the long version" link */
+  deepDive?: boolean;
+}
+
+const { id, title, commit, repo, deepDive = true } = Astro.props;
+const commits = commit ? (Array.isArray(commit) ? commit : [commit]) : [];
+const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astro.url.pathname, anchor: id }) : null;
+---
+
+<section class="note" id={id} aria-labelledby={`${id}-h`}>
+  <h2 class="note-h" id={`${id}-h`}>
+    <span class="note-cmd" aria-hidden="true"><span class="prompt">$</span> note <span class="note-no"></span>:</span>
+    <span class="note-title">{title}</span>
+    <a class="note-anchor" href={`#${id}`} aria-label={`Link to this note`}>#</a>
+  </h2>
+  <div class="note-body">
+    <slot />
+  </div>
+  <footer class="note-foot">
+    {commits.map((c) => (repo ? <a href={`${repo}/commit/${c}`}>commit {c} ↗</a> : <span>commit {c}</span>))}
+    {dd && <a href={dd} title="Opens a pre-filled GitHub issue">ask for the long version on GitHub ↗</a>}
+  </footer>
+</section>
+
+<style>
+  .note {
+    counter-increment: note;
+    margin-block: 4.5rem;
+    scroll-margin-top: 1.5rem;
+  }
+  .note-h {
+    margin: 0 0 1.1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-2);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .note-cmd { display: block; font-size: 0.62em; font-weight: 500; color: var(--ink-2); margin-bottom: 0.3rem; }
+  .note-no::before { content: counter(note, decimal-leading-zero); color: var(--accent); }
+  .note-body > :global(:first-child) { margin-top: 0; }
+  .note-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.4rem;
+    margin-top: 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+  .note-foot a { color: var(--ink-3); text-decoration-color: var(--rule-strong); }
+  .note-foot a:hover { color: var(--accent); }
+  .note-anchor { margin-left: 0.4ch; color: var(--ink-3); text-decoration: none; font-weight: 400; opacity: 0; transition: opacity var(--dur); }
+  .note-h:hover .note-anchor, .note-anchor:focus-visible { opacity: 1; }
+  .note-anchor:hover { color: var(--accent); }
+  @media (hover: none) { .note-anchor { display: none; } }
+  @media (min-width: 620px) {
+    .note-cmd { display: inline; font-size: 1em; font-weight: 600; margin: 0 0.5ch 0 0; }
+  }
+</style>

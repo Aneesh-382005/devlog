@@ -1,0 +1,16 @@
+---
+import Base from '@/layouts/Base.astro';
+---
+
+<Base title="Not found" noindex>
+  <div class="page">
+    <h1><span class="prompt" aria-hidden="true">$ </span>cd {Astro.url.pathname}</h1>
+    <pre class="console"><span class="c-bad">bash: cd: no such file or directory</span></pre>
+    <p><a href="/">cd ~/devlog</a></p>
+  </div>
+</Base>
+
+<style>
+  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; font-family: var(--font-mono); }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-2); margin: 0 0 1rem; overflow-wrap: anywhere; }
+</style>

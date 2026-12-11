@@ -1,0 +1,148 @@
+---
+/**
+ * Replays an incident: each mode prints log lines at its own rate and counts them.
+ *
+ *   <Replay handoff title="..." modes={[
+ *     { id: 'before', action: 'Replay the requests', rate: 4, line: 'GET /mcp - Ok @ {time}', tone: 'bad' },
+ *     { id: 'after', action: 'After the 405', rate: 0, once: 'GET /mcp - Ok @ {time}', tone: 'ok' },
+ *   ]}><div slot="before">...</div><div slot="after">...</div></Replay>
+ *
+ * `handoff` puts the mode buttons above the figure. It opens on `frozen` lines of the first mode.
+ * Log lines must be ones `wrangler tail` would really print, so no HTTP status in them.
+ */
+import Plate from './Plate.astro';
+
+interface Mode {
+  id: string;
+  label: string;
+  /** counted lines per second */
+  rate: number;
+  /** the counted line */
+  line?: string;
+  /** emitted once (and counted) when the mode starts */
+  once?: string;
+  /** uncounted background line, every `idleEvery` seconds */
+  idle?: string;
+  idleEvery?: number;
+  tone?: 'ok' | 'bad' | 'ink';
+  status?: string;
+}
+interface Props { hint?: string; modes: Mode[]; title?: string; caption?: string; counterLabel?: string; initial?: string }
+const { hint, modes, title, caption, counterLabel = 'requests', initial } = Astro.props;
+const start = initial ?? modes[0].id;
+const slotHtml: Record<string, string> = {};
+for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.slots.render(m.id);
+---
+
+<Plate hint={hint} title={title} caption={caption} class="replay" data-replay data-mode={start} data-modes={JSON.stringify(modes)}>
+  {Object.keys(slotHtml).length > 0 && (
+    <div class="rp-stage">
+      {modes.map((m) => slotHtml[m.id] && <div class="rp-panel" data-panel={m.id} hidden={m.id !== start} set:html={slotHtml[m.id]} />)}
+    </div>
+  )}
+
+  <div class="console rp-console">
+    <div class="console-h"><span>server console</span><span class="cmd">$ wrangler tail folio-mcp</span></div>
+    <pre class="rp-tail" aria-hidden="true" data-tail><span class="rp-line rp-dim" data-waiting>Connected to folio-mcp, waiting for logs...</span></pre>
+  </div>
+
+  <div class="ctl-row rp-ctl">
+    <div class="seg" role="group" aria-label="Which version of the server">
+      {modes.map((m) => (
+        <button type="button" class={`tone-${m.tone ?? 'ink'}`} data-mode-btn={m.id} aria-pressed="false">{m.label}</button>
+      ))}
+    </div>
+    <p class="rp-meter readout">
+      <output class="rp-count" data-count aria-live="off">0</output> {counterLabel}<span class="rp-rate" data-rate></span>
+    </p>
+    <p class="sr-only" data-status aria-live="polite"></p>
+  </div>
+</Plate>
+
+<script>
+  interface Mode { id: string; rate: number; line?: string; once?: string; idle?: string; idleEvery?: number; status?: string; tone?: string }
+  document.querySelectorAll<HTMLElement>('[data-replay]').forEach((fig) => {
+    if (fig.dataset.rpReady) return;
+    fig.dataset.rpReady = '1';
+    const modes: Mode[] = JSON.parse(fig.dataset.modes!);
+    const tail = fig.querySelector<HTMLElement>('[data-tail]')!;
+    const countEl = fig.querySelector<HTMLOutputElement>('[data-count]')!;
+    const rateEl = fig.querySelector<HTMLElement>('[data-rate]')!;
+    const statusEl = fig.querySelector<HTMLElement>('[data-status]')!;
+
+    // Nothing runs until a version is picked. Pauses offscreen and in background tabs.
+    let mode = modes.find((m) => m.id === fig.dataset.mode) ?? modes[0];
+    let count = 0, running = false, visible = false, last = 0, acc = 0, idleAcc = 0;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const clock = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+
+    const push = (text: string, cls = '') => {
+      fig.querySelector('[data-waiting]')?.remove();
+      const line = document.createElement('span');
+      line.className = `rp-line ${cls}`;
+      line.textContent = `${clock()}  ${text}`;
+      tail.append(line);
+      while (tail.children.length > 6) tail.firstElementChild?.remove();
+    };
+    const bump = () => { count++; countEl.textContent = count.toLocaleString('en-US'); };
+
+    const enter = () => {
+      fig.dataset.mode = mode.id;
+      rateEl.textContent = mode.rate ? `, about ${mode.rate} a second` : '';
+      statusEl.textContent = mode.status ?? '';
+      fig.style.setProperty('--rp-tone', `var(--${mode.tone === 'ok' ? 'ok' : mode.tone === 'bad' ? 'bad' : 'ink'})`);
+      fig.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== mode.id));
+      fig.querySelectorAll<HTMLButtonElement>('[data-mode-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode.id)));
+      acc = 0; idleAcc = 0;
+      // A mode's one-off line prints once, when you switch to it.
+      if (mode.once) { push(mode.once, `t-${mode.tone}`); bump(); }
+    };
+
+    const frame = (t: number) => {
+      const dt = last ? Math.min(0.25, (t - last) / 1000) : 0;
+      last = t;
+      if (running && visible && !document.hidden) {
+        if (mode.rate > 0 && mode.line) {
+          acc += dt * mode.rate;
+          while (acc >= 1) { acc -= 1; push(mode.line, `t-${mode.tone}`); bump(); }
+        }
+        if (mode.idle && mode.idleEvery) {
+          idleAcc += dt;
+          if (idleAcc >= mode.idleEvery) { idleAcc = 0; push(mode.idle, 'rp-dim'); }
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+
+    fig.querySelectorAll<HTMLButtonElement>('[data-mode-btn]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const next = modes.find((m) => m.id === b.dataset.modeBtn)!;
+        if (running && next.id === mode.id) return;
+        mode = next;
+        running = true;
+        enter();
+      }),
+    );
+
+    new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); }, { threshold: 0.2 }).observe(fig);
+    requestAnimationFrame(frame);
+  });
+</script>
+
+<style is:global>
+  .replay { --rp-tone: var(--ink); }
+  .replay .seg .tone-bad[aria-pressed='true'] { background: var(--bad); border-color: var(--bad); color: var(--mark-ink); }
+  .replay .seg .tone-ok[aria-pressed='true'] { background: var(--ok); border-color: var(--ok); color: var(--mark-ink); }
+  .rp-stage { display: grid; }
+  .rp-panel { grid-area: 1 / 1; min-width: 0; }
+  .rp-panel[hidden] { display: block; visibility: hidden; }
+  .rp-console { margin-top: 0.6rem; }
+  .rp-tail { margin: 0; height: 7.5em; overflow: hidden; font-size: 0.76rem; line-height: 1.5; display: flex; flex-direction: column; justify-content: flex-end; }
+  .rp-line { display: block; flex: none; }
+  .rp-line.rp-dim { color: var(--console-dim); }
+  .rp-line.t-bad { color: var(--console-bad); }
+  .rp-line.t-ok { color: var(--console-ok); }
+  .rp-ctl { margin-top: 0.75rem; justify-content: space-between; }
+  .rp-meter { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .rp-count { font-weight: 700; color: var(--rp-tone); }
+</style>

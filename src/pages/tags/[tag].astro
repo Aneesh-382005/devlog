@@ -1,0 +1,27 @@
+---
+import Base from '@/layouts/Base.astro';
+import EntryList from '@/components/site/EntryList.astro';
+import { getNumberedDevlogs } from '@/lib/posts';
+
+export async function getStaticPaths() {
+  const items = await getNumberedDevlogs();
+  const tags = [...new Set(items.flatMap((i) => i.post.data.tags))];
+  return tags.map((tag) => ({ params: { tag }, props: { tag, items: items.filter((i) => i.post.data.tags.includes(tag)) } }));
+}
+const { tag, items } = Astro.props;
+---
+
+<Base title={`#${tag}`} description={`Devlogs tagged ${tag}.`}>
+  <div class="page">
+    <p class="kicker"><a href="/tags/">~/devlog/tags</a></p>
+    <h1><span class="prompt" aria-hidden="true">$ </span>grep -l "#{tag}"</h1>
+    <EntryList items={items} />
+  </div>
+</Base>
+
+<style>
+  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; font-family: var(--font-mono); }
+  .kicker { margin: 0 0 0.8rem; font-size: 0.85rem; }
+  .kicker a { color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); margin: 0 0 2rem; }
+</style>

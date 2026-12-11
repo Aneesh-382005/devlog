@@ -1,0 +1,95 @@
+{
+ "tool": "get_repo_detail",
+ "args": {
+  "owner": "Aneesh-382005",
+  "repo": "folio.mcp",
+  "detail_level": "deep"
+ },
+ "captured_at": "2026-12-11T06:10:32.172Z",
+ "status": 200,
+ "ms": 2283,
+ "bytes": 9265,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"name\":\"folio.mcp\",\"full_name\":\"Aneesh-382005/folio.mcp\",\"description\":\"A Cloudflare Workers MCP server that exposes my GitHub activity as tools for LLMs.\",\"html_url\":\"https://github.com/Aneesh-382005/folio.mcp\",\"summary\":\"Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 0 open issues\",\"default_branch\":\"main\",\"primary_language\":\"TypeScript\",\"languages\":{\"TypeScript\":86909,\"HTML\":9446,\"CSS\":7741,\"JavaScript\":5280},\"topics\":[\"cloudflare-workers\",\"mcp-server\"],\"stars\":0,\"forks\":0,\"open_issues\":0,\"last_pushed_at\":\"2026-12-09T02:55:33Z\",\"created_at\":\"2026-11-09T22:48:12Z\",\"updated_at\":\"2026-11-09T23:00:33Z\",\"license\":null,\"archived\":false,\"fork\":false,\"private\":false,\"readme\":{\"text\":\"# folio.mcp\\n\\nCloudflare Worker MCP server for portfolio, GitHub context, and the frontend site.\\n\\n## What it does\\n\\n- `get_profile` returns basic portfolio/contact links.\\n- `get_recent_work` returns recent public GitHub work from the last 12 months.\\n- `get_repo_detail` returns a selected repo in summary, standard, or deep mode.\\n- `send_message` sends a short contact email to the configured inbox through Resend with IP rate limiting.\\n\\n## Config\\n\\n- Edit `src/config.ts` for your name, profile links, GitHub username, contact inbox, and tool descriptions.\\n- Domains live in `siteDomains` in `src/config.ts`, not in the code. The first domain is used for links, and every `mcp.`, `www.` and `devlog.` subdomain of each listed domain is allowed by CORS (plus any `localhost` port for local dev). To switch domains, put the new one first and keep the old one in the list until clients that saved the old MCP URL have moved over.\\n- Edit `src/tools.ts` if you want to change tool schemas or output text.\\n- Edit `src/contact-tools.ts` if you want to change the email format or rate limiter.\\n- Edit `src/github-client.ts` if you want to change GitHub fetching or caching.\\n- Edit `src/profile-client.ts` if you want to change static profile data.\\n\\n## Frontend\\n\\n- The static site lives in `frontend/`.\\n- The Worker serves the frontend and the MCP endpoint from the same hostname.\\n- `frontend/` has no personal details. Pages go through the Worker (`run_worker_first` in `wrangler.jsonc`), which fills in your name and links from `src/config.ts` (`src/site-pages.ts`). `app.js` and `styles.css` are served straight from static assets.\\n- `/llms.txt` is built by the Worker from `src/config.ts` and the address it was called on, so it stays correct after a domain change or in a fork.\\n- The UI loads tool metadata from `GET /tools` on the same origin.\\n\\n## Local dev\\n\\nCreate `.dev.vars` in the project root for local secrets:\\n\\n```bash\\nGITHUB_TOKEN=your-token-here\\nRESEND_API_KEY=your-resend-api-key\\n```\\n\\nYou can also set it in your shell for one session:\\n\\n```bash\\nexport GITHUB_TOKEN='your-token-here'\\n```\\n\\nRun locally with:\\n\\n```bash\\nnpm run dev\\n```\\n\\nCall the worker:\\n\\n```bash\\ncurl -s -N -X POST http://127.0.0.1:8787/mcp \\\\\\n\\t-H \\\"Content-Type: application/json\\\" \\\\\\n\\t-H \\\"Accept: application/json, text/event-stream\\\" \\\\\\n\\t-d '{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\\\"params\\\":{\\\"name\\\":\\\"get_recent_work\\\",\\\"arguments\\\":{}}}'\\n```\\n\\n## Deploy\\n\\nSet the production secret:\\n\\n```bash\\nwrangler secret put GITHUB_TOKEN\\nwrangler secret put RESEND_API_KEY\\n```\\n\\nDeploy the Worker and frontend together:\\n\\n```bash\\nnpm run deploy\\n```\\n\\nGitHub Actions deploys the Worker on pushes to `main`.\\n\\nRequired repository secrets:\\n\\n- `CLOUDFLARE_API_TOKEN`\\n- `CLOUDFLARE_ACCOUNT_ID`\\n\\nNo non-secret Worker vars are required.\\n\"},\"tree\":[\".editorconfig\",\".github/\",\".github/workflows/\",\".gitignore\",\".prettierrc\",\".vscode/\",\".vscode/settings.json\",\"AGENTS.md\",\"README.md\",\"frontend/\",\"frontend/app.js\",\"frontend/index.html\",\"frontend/styles.css\",\"package-lock.json\",\"package.json\",\"src/\",\"src/cache.ts\",\"src/config.ts\",\"src/contact-tools.ts\",\"src/github-client.ts\",\"src/index.ts\",\"src/metrics.ts\",\"src/profile-client.ts\",\"src/rate-limiter.ts\",\"src/site-pages.ts\",\"src/tool-result.ts\",\"src/tools.ts\",\"test/\",\"test/cache.spec.ts\",\"test/contact-tools.spec.ts\",\"test/env.d.ts\",\"test/github-client.spec.ts\",\"test/index.spec.ts\",\"test/rate-limiter.spec.ts\",\"test/tool-result.spec.ts\",\"test/tsconfig.json\",\"tsconfig.json\",\"vitest.config.mts\",\"worker-configuration.d.ts\",\"wrangler.jsonc\"],\"fetched_at\":\"2026-12-11T06:10:31.868Z\"}"
+   }
+  ],
+  "structuredContent": {
+   "name": "folio.mcp",
+   "full_name": "Aneesh-382005/folio.mcp",
+   "description": "A Cloudflare Workers MCP server that exposes my GitHub activity as tools for LLMs.",
+   "html_url": "https://github.com/Aneesh-382005/folio.mcp",
+   "summary": "Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 0 open issues",
+   "default_branch": "main",
+   "primary_language": "TypeScript",
+   "languages": {
+    "TypeScript": 86909,
+    "HTML": 9446,
+    "CSS": 7741,
+    "JavaScript": 5280
+   },
+   "topics": [
+    "cloudflare-workers",
+    "mcp-server"
+   ],
+   "stars": 0,
+   "forks": 0,
+   "open_issues": 0,
+   "last_pushed_at": "2026-12-09T02:55:33Z",
+   "created_at": "2026-11-09T22:48:12Z",
+   "updated_at": "2026-11-09T23:00:33Z",
+   "license": null,
+   "archived": false,
+   "fork": false,
+   "private": false,
+   "readme": {
+    "text": "# folio.mcp\n\nCloudflare Worker MCP server for portfolio, GitHub context, and the frontend site.\n\n## What it does\n\n- `get_profile` returns basic portfolio/contact links.\n- `get_recent_work` returns recent public GitHub work from the last 12 months.\n- `get_repo_detail` returns a selected repo in summary, standard, or deep mode.\n- `send_message` sends a short contact email to the configured inbox through Resend with IP rate limiting.\n\n## Config\n\n- Edit `src/config.ts` for your name, profile links, GitHub username, contact inbox, and tool descriptions.\n- Domains live in `siteDomains` in `src/config.ts`, not in the code. The first domain is used for links, and every `mcp.`, `www.` and `devlog.` subdomain of each listed domain is allowed by CORS (plus any `localhost` port for local dev). To switch domains, put the new one first and keep the old one in the list until clients that saved the old MCP URL have moved over.\n- Edit `src/tools.ts` if you want to change tool schemas or output text.\n- Edit `src/contact-tools.ts` if you want to change the email format or rate limiter.\n- Edit `src/github-client.ts` if you want to change GitHub fetching or caching.\n- Edit `src/profile-client.ts` if you want to change static profile data.\n\n## Frontend\n\n- The static site lives in `frontend/`.\n- The Worker serves the frontend and the MCP endpoint from the same hostname.\n- `frontend/` has no personal details. Pages go through the Worker (`run_worker_first` in `wrangler.jsonc`), which fills in your name and links from `src/config.ts` (`src/site-pages.ts`). `app.js` and `styles.css` are served straight from static assets.\n- `/llms.txt` is built by the Worker from `src/config.ts` and the address it was called on, so it stays correct after a domain change or in a fork.\n- The UI loads tool metadata from `GET /tools` on the same origin.\n\n## Local dev\n\nCreate `.dev.vars` in the project root for local secrets:\n\n```bash\nGITHUB_TOKEN=your-token-here\nRESEND_API_KEY=your-resend-api-key\n```\n\nYou can also set it in your shell for one session:\n\n```bash\nexport GITHUB_TOKEN='your-token-here'\n```\n\nRun locally with:\n\n```bash\nnpm run dev\n```\n\nCall the worker:\n\n```bash\ncurl -s -N -X POST http://127.0.0.1:8787/mcp \\\n\t-H \"Content-Type: application/json\" \\\n\t-H \"Accept: application/json, text/event-stream\" \\\n\t-d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_recent_work\",\"arguments\":{}}}'\n```\n\n## Deploy\n\nSet the production secret:\n\n```bash\nwrangler secret put GITHUB_TOKEN\nwrangler secret put RESEND_API_KEY\n```\n\nDeploy the Worker and frontend together:\n\n```bash\nnpm run deploy\n```\n\nGitHub Actions deploys the Worker on pushes to `main`.\n\nRequired repository secrets:\n\n- `CLOUDFLARE_API_TOKEN`\n- `CLOUDFLARE_ACCOUNT_ID`\n\nNo non-secret Worker vars are required.\n"
+   },
+   "tree": [
+    ".editorconfig",
+    ".github/",
+    ".github/workflows/",
+    ".gitignore",
+    ".prettierrc",
+    ".vscode/",
+    ".vscode/settings.json",
+    "AGENTS.md",
+    "README.md",
+    "frontend/",
+    "frontend/app.js",
+    "frontend/index.html",
+    "frontend/styles.css",
+    "package-lock.json",
+    "package.json",
+    "src/",
+    "src/cache.ts",
+    "src/config.ts",
+    "src/contact-tools.ts",
+    "src/github-client.ts",
+    "src/index.ts",
+    "src/metrics.ts",
+    "src/profile-client.ts",
+    "src/rate-limiter.ts",
+    "src/site-pages.ts",
+    "src/tool-result.ts",
+    "src/tools.ts",
+    "test/",
+    "test/cache.spec.ts",
+    "test/contact-tools.spec.ts",
+    "test/env.d.ts",
+    "test/github-client.spec.ts",
+    "test/index.spec.ts",
+    "test/rate-limiter.spec.ts",
+    "test/tool-result.spec.ts",
+    "test/tsconfig.json",
+    "tsconfig.json",
+    "vitest.config.mts",
+    "worker-configuration.d.ts",
+    "wrangler.jsonc"
+   ],
+   "fetched_at": "2026-12-11T06:10:31.868Z"
+  }
+ }
+}

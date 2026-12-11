@@ -1,0 +1,20 @@
+---
+/**
+ * A dark "server console" panel. Stays dark in light mode, like a real screen.
+ * Use it wherever a note has real traffic or real output.
+ *   <Console cmd="wrangler tail folio-mcp" lines={[
+ *     ['GET /mcp 200', 'bad'], 'POST /mcp 200 tools/call', ['GET /mcp 405', 'ok'] ]} />
+ * A line is a string or [text, tone] with tone: ok | bad | dim | amb.
+ */
+interface Props { cmd?: string; title?: string; lines?: (string | [string, string])[]; height?: string }
+const { cmd, title = 'server console', lines = [], height } = Astro.props;
+const body = Astro.slots.has('default') ? await Astro.slots.render('default') : '';
+---
+
+<div class="console" style={height ? `max-height:${height};overflow:auto` : undefined}>
+  <div class="console-h"><span>{title}</span>{cmd && <span class="cmd">$ {cmd}</span>}</div>
+  <pre>{lines.map((l) => {
+    const [text, tone] = Array.isArray(l) ? l : [l, ''];
+    return <span class:list={['c-line', tone && `c-${tone}`]}>{text}{'\n'}</span>;
+  })}<Fragment set:html={body} /></pre>
+</div>

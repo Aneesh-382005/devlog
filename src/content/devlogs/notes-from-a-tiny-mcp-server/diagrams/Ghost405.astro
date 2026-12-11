@@ -1,0 +1,67 @@
+---
+// GET /mcp before and after the 405, drawn twice: side by side for wide screens, stacked for phones.
+import { Diagram, Node, Wire, Txt } from '@/components/mdx';
+interface Props { mode: 'before' | 'after' }
+const { mode } = Astro.props;
+const before = mode === 'before';
+const label = before
+  ? 'Before: the client sends GET /mcp asking for an event stream, the Worker answers 200 with JSON, and the client reconnects in a loop.'
+  : 'After: the Worker answers 405 with Allow: POST, and the client stops asking. POST tool calls keep working.';
+---
+
+<div class="g405-wide">
+  <Diagram bare width={720} height={230} minWidth={560} label={label}>
+    <Node x={40} y={50} w={180} h={100} title="MCP client" />
+    <Node x={500} y={50} w={180} h={100} title="Worker" tone="accent" />
+    <Wire from={[220, 82]} to={[500, 82]} label="GET /mcp · Accept: text/event-stream" />
+    {before ? (
+      <>
+        <Wire from={[500, 120]} to={[220, 120]} dashed tone="bad" label="200 OK · application/json" labelBelow />
+        <Wire points={[[90, 150], [90, 200], [170, 200], [170, 150]]} tone="bad" flow />
+        <Txt x={186} y={204} kind="mono" tone="bad">reconnect, again and again</Txt>
+      </>
+    ) : (
+      <>
+        <Wire from={[500, 120]} to={[220, 120]} dashed tone="ok" label="405 Method Not Allowed · Allow: POST" labelBelow />
+        <Txt x={40} y={196} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
+        <Txt x={40} y={216} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
+      </>
+    )}
+  </Diagram>
+</div>
+
+<div class="g405-narrow">
+  <Diagram bare width={340} height={336} minWidth={280} label={label}>
+    <Node x={10} y={10} w={320} h={50} title="MCP client" />
+    <Node x={10} y={232} w={320} h={50} title="Worker" tone="accent" />
+    <Wire from={[40, 60]} to={[40, 232]} />
+    <Txt x={100} y={98} kind="mono">GET /mcp</Txt>
+    <Txt x={100} y={116} kind="mono" tone="dim">Accept: text/event-stream</Txt>
+    {before ? (
+      <>
+        <Wire from={[76, 232]} to={[76, 60]} dashed tone="bad" />
+        <Txt x={100} y={170} kind="mono" tone="bad">200 OK</Txt>
+        <Txt x={100} y={188} kind="mono" tone="bad">application/json</Txt>
+        <Txt x={10} y={312} kind="mono" tone="bad">so the client reconnects,</Txt>
+        <Txt x={10} y={330} kind="mono" tone="bad">again and again</Txt>
+      </>
+    ) : (
+      <>
+        <Wire from={[76, 232]} to={[76, 60]} dashed tone="ok" />
+        <Txt x={100} y={170} kind="mono" tone="ok">405 Method Not Allowed</Txt>
+        <Txt x={100} y={188} kind="mono" tone="ok">Allow: POST</Txt>
+        <Txt x={10} y={312} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
+        <Txt x={10} y={330} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
+      </>
+    )}
+  </Diagram>
+</div>
+
+<style>
+  .g405-narrow { display: none; }
+  @media (max-width: 600px) {
+    .g405-wide { display: none; }
+    .g405-narrow { display: block; }
+    .g405-narrow :global(.dg-svg) { max-width: 26rem; }
+  }
+</style>

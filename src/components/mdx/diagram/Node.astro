@@ -1,0 +1,48 @@
+---
+/**
+ * A box in a diagram: <Node x={20} y={56} w={150} h={36} title="Claude" />
+ * hl: hovering it highlights that group. g: the groups it belongs to.
+ */
+interface Props {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title?: string;
+  sub?: string | string[];
+  tone?: 'plain' | 'accent' | 'wire' | 'ok' | 'bad' | 'ink' | 'ghost' | 'soft';
+  align?: 'middle' | 'start';
+  /** Title in monospace (routes, keys, endpoints) */
+  mono?: boolean;
+  /** Sub lines in monospace */
+  subMono?: boolean;
+  hl?: string;
+  g?: string;
+  /** Extra right-aligned tag inside the box (e.g. file name) */
+  tag?: string;
+}
+const { x, y, w, h, title, sub, tone = 'plain', align = 'middle', mono = false, subMono = false, hl, g, tag } = Astro.props;
+const subs = sub == null ? [] : Array.isArray(sub) ? sub : [sub];
+const groups = [g, hl].filter(Boolean).join(' ') || undefined;
+const tx = align === 'middle' ? x + w / 2 : x + 12;
+const lineH = 17;
+const blockH = (title ? 18 : 0) + subs.length * lineH;
+const top = y + (h - blockH) / 2;
+const titleY = top + 14;
+const subY0 = top + (title ? 18 : 0) + 13;
+---
+
+<g
+  class={`dg-node tone-${tone}`}
+  data-g={groups}
+  data-hl={hl}
+  tabindex={hl ? 0 : undefined}
+  role={hl ? 'button' : undefined}
+  aria-label={hl ? `Highlight connections of ${title ?? hl}` : undefined}
+>
+  <rect class="dg-box" x={x} y={y} width={w} height={h} rx="1.5" />
+  {title && <text class:list={['dg-title', { mono }]} x={tx} y={titleY} text-anchor={align}>{title}</text>}
+  {subs.map((s, i) => <text class:list={['dg-sub', { mono: subMono }]} x={tx} y={subY0 + i * lineH} text-anchor={align}>{s}</text>)}
+  {tag && <text class="dg-tag" x={x + w - 10} y={y + 17} text-anchor="end">{tag}</text>}
+  <slot />
+</g>

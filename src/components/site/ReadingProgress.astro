@@ -1,0 +1,46 @@
+---
+// Reading-progress bar: a scroll-driven animation, or a scroll listener where that is not supported.
+---
+
+<div class="reading-progress" aria-hidden="true"></div>
+
+<script>
+  if (!CSS.supports('animation-timeline', 'scroll()') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const bar = document.querySelector<HTMLElement>('.reading-progress');
+    if (bar) {
+      let ticking = false;
+      const update = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+        ticking = false;
+      };
+      addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+      update();
+    }
+  }
+</script>
+
+<style>
+  .reading-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 4px;
+    z-index: 50;
+    background: var(--mark);
+    border-bottom: 1px solid var(--edge);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .reading-progress {
+        animation: rp-grow auto linear both;
+        animation-timeline: scroll(root block);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reading-progress { display: none; }
+  }
+  @keyframes rp-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+</style>

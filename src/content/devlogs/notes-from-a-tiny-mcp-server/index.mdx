@@ -1,0 +1,215 @@
+---
+title: Notes from a tiny MCP server
+subtitle: short notes, small problems, small fixes
+hook: Someone (or something) was sending requests to my server four times a second.
+date: 2026-11-08
+summary: Small problems from building folio.mcp, an MCP server on one Cloudflare Worker, and the small fix behind each one.
+project: folio.mcp
+repo: https://github.com/Aneesh-382005/folio.mcp
+discuss: Aneesh-382005/folio.mcp
+tags: [mcp, cloudflare-workers, caching, github-api, system-design]
+---
+
+
+import { MCP_URL } from '@/site.config.mjs';
+import Ghost405 from './diagrams/Ghost405.astro';
+import FanOut from './widgets/FanOut.astro';
+import RateLimit from './widgets/RateLimit.astro';
+import ClientSwitch from './widgets/ClientSwitch.astro';
+
+export const REPO = 'https://github.com/Aneesh-382005/folio.mcp';
+
+folio.mcp is a tiny MCP server. MCP (Model Context Protocol) is an open standard that lets AI apps call outside tools, so any assistant with an <Term t="mcp-client">MCP client</Term>, like Claude, ChatGPT or Cursor, can connect to it and use its four tools: my profile links, my recent GitHub work (public repos pushed in the last 12 months, plus my recent PRs), details on a specific repo, and a way to send me a message.
+
+Ask your assistant "what has Aneesh been working on?" and it calls the server, which calls GitHub. The tools were designed around questions like that, the kind a recruiter might ask. (I doubt many recruiters are adding an MCP connector just to ask about me. If you're one of them: hi.)
+
+The server runs on the Cloudflare Workers free plan: 100,000 requests a day and 10 ms of CPU per request. So once the core tools worked, the goal was making it faster and lighter. But I also hit a lot of incidents along the way, and each one turned out to be a small system design lesson.
+
+Starting with a self-inflicted one.
+
+<Note id="four-requests" title="Four requests a second" commit="3bf29f5" repo={REPO}>
+
+Right after listing the server on <Term t="smithery">Smithery</Term>, I checked the Cloudflare dashboard like I usually do. It showed a lot more requests than normal. I thought they were Smithery's initial requests, the kind that come in when a new server gets added. Then I thought it might be a bot hitting the server over and over. So I ran <Term t="wrangler-tail" /> to look at the requests. They were `GET /mcp`, about four every second.
+
+It wasn't Smithery or a bot. It was me.
+
+A couple of days earlier, I'd changed `GET /mcp` to return a small JSON with a `200 OK`, so the URL looked nice in a browser.
+
+But MCP clients don't send that GET to read a page. Tool calls are POST requests. The GET is how a client opens a <Term t="stream">stream</Term>, a connection that stays open so the server can send messages to the client whenever it needs to. This server never needs that.
+
+The MCP spec gives the server two ways to answer that GET. It can open the stream, or it can reply <Term t="405">405 Method Not Allowed</Term>, which means there's no stream here. A `200` with JSON was neither. My guess is the client took it as a stream that opened and closed right away, so it reconnected, again and again.
+
+<Replay
+  hint="Press before to replay the bug, then after to see the fix."
+  title="Replay the bug"
+  caption="The counter is every GET the client sends."
+  counterLabel="GET /mcp sent"
+  modes={[
+    { id: 'before', label: 'before · 200 OK', rate: 4, line: 'GET /mcp 200', tone: 'bad', status: 'The client reconnects about four times a second.' },
+    { id: 'after', label: 'after · 405', rate: 0, once: 'GET /mcp 405', tone: 'ok', status: 'The client stops asking. Tool calls still work over POST.' },
+  ]}
+>
+  <div slot="before"><Ghost405 mode="before" /></div>
+  <div slot="after"><Ghost405 mode="after" /></div>
+</Replay>
+
+So now, a GET that asks for a stream gets a `405` with <Term t="allow-post" />. Browsers still get the JSON. And those repeated requests stopped.
+
+<Probe label="the code" kind="code">
+
+```ts
+// src/index.ts (3bf29f5)
+app.get('/mcp', (c) => {
+  if (c.req.header('Accept')?.includes('text/event-stream')) {
+    return c.body(null, 405, { Allow: 'POST' });
+  }
+  return c.json({ name: 'folio-mcp', version: '0.0.0', protocol: 'mcp' });
+});
+```
+
+The cause was [`642518f`](https://github.com/Aneesh-382005/folio.mcp/commit/642518f), "GET /mcp handler to return info". The fix was [`3bf29f5`](https://github.com/Aneesh-382005/folio.mcp/commit/3bf29f5), two days later.
+
+</Probe>
+
+<Key>For clients that are automated, a status code decides the next course of action. A wrong one in the wrong place can send the client's logic into a loop.</Key>
+
+</Note>
+
+<Note id="not-twice" title="Not asking GitHub the same thing twice" commit="be55442" repo={REPO}>
+
+The server shows live GitHub activity, but it doesn't need to update on the server every minute, and GitHub limits its API to 60 requests an hour without a token and 5,000 with one. So results are cached in <Term t="kv">KV</Term> with a <Term t="ttl">TTL</Term>, 15 minutes for recent work and an hour for repo detail.
+
+When a TTL ran out, the server downloaded everything again, even if nothing had changed. So REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub replies <Term t="304">304</Term> with no body, which doesn't count against the rate limit when you use a token. The GraphQL query can't do this since it's a POST.
+
+<Scrubber
+  hint="Drag the slider to change how long it has been since the last call."
+  title="Time since the last fetch"
+  caption="One get_recent_work call, answered at different times after the last one."
+  max={50}
+  unit="min"
+  ticks={[0, 5, 15, 40]}
+  initial={3}
+  counterLabel="GitHub calls"
+  layers={[
+    { label: 'Whole answer', sub: 'fresh 15 min, kept 24 h', segments: [
+      { from: 0, to: 15, label: 'fresh, served from KV', short: 'fresh', tone: 'accent', stop: true, says: 'fresh, served from KV, nothing leaves Cloudflare' },
+      { from: 15, to: 50, label: 'stale, served now, refreshed in the background', short: 'served, then refreshed', tone: 'soft', background: true, says: 'expired, but still served from KV right away while a refresh runs in the background; kept up to 24 hours' } ] },
+    { label: 'GraphQL query', sub: 'a POST, so no ETag', segments: [
+      { from: 0, to: 50, label: 'full fetch on every refresh', tone: 'wire', calls: 1, full: true, says: 'a POST has no ETag, so every refresh is a full fetch' } ] },
+    { label: 'Events (REST)', sub: 'ETag, fresh 5 min', segments: [
+      { from: 0, to: 5, label: 'fresh', tone: 'accent', says: 'still fresh in KV, no call' },
+      { from: 5, to: 40, label: 'asks GitHub if it changed, 304', short: 'asks if changed, 304', tone: 'wire', calls: 1, says: 'asks GitHub if it changed, gets a 304 with no body' },
+      { from: 40, to: 50, label: 'gone', tone: 'bad', calls: 1, full: true, says: 'dropped from KV after 40 minutes, so a full download' } ] },
+  ]}
+/>
+
+<Stats>
+  <Stat value={0.1} from={2.29} decimals={2} unit="s" label="get_repo_detail, from the cache" note="2.29 s uncached, same call (Nov 6)" />
+</Stats>
+
+If KV itself fails, the server treats it as a cache miss and goes to GitHub instead of erroring.
+
+<Probe label="one call, step by step" kind="step-through">
+  <Sequence
+    hint="Follow one call step by step. Switch between a cache hit and a miss."
+    title="One get_recent_work call, step by step"
+    tallyLabel="GitHub calls"
+    lanes={[
+      { id: 'client', label: 'MCP client' },
+      { id: 'worker', label: 'Worker', tone: 'accent' },
+      { id: 'tool', label: 'McpServer + tool', tone: 'accent' },
+      { id: 'kv', label: 'KV' },
+      { id: 'github', label: 'GitHub', tone: 'wire' },
+    ]}
+    variants={[
+      { id: 'hit', label: 'cache hit', band: 'ONLY ON A HIT' },
+      { id: 'miss', label: 'cache miss', band: 'ONLY ON A MISS' },
+    ]}
+    initialVariant="miss"
+    steps={[
+      { from: 'client', to: 'worker', label: 'POST tools/call', note: 'The body names the tool to run, in JSON-RPC, the message format MCP uses.' },
+      { from: 'worker', to: 'worker', label: 'CORS check', note: 'The cross-origin check (CORS). Only browsers enforce it, and MCP clients are not browsers, so it never blocks them.' },
+      { from: 'worker', to: 'tool', label: 'new McpServer()', tone: 'accent', note: 'Each request gets its own McpServer. The tool schemas are built once and shared.' },
+      { from: 'tool', to: 'kv', label: 'kv.get(recent_work)', tone: 'accent', note: 'The cached whole answer, fresh for 15 minutes.' },
+      { from: 'kv', to: 'tool', label: 'cached JSON (hit)', tone: 'accent', dashed: true, only: 'hit', note: 'Skip straight to the result. If it is older than 15 minutes, a refresh also starts in the background.' },
+      { from: 'kv', to: 'tool', label: 'null (miss)', tone: 'accent', dashed: true, only: 'miss', note: 'Nothing in KV. An answer is kept for 24 hours after its last refresh.' },
+      { from: 'tool', to: 'github', label: 'POST /graphql', tone: 'wire', only: 'miss', tally: 1, note: 'Repos, org repos, PRs and their linked issues in one query.' },
+      { from: 'tool', to: 'github', label: 'GET /events + If-None-Match', tone: 'wire', only: 'miss', par: true, tally: 1, note: 'In parallel with the query. If-None-Match sends the saved ETag, so GitHub can answer 304 when nothing changed.' },
+      { from: 'github', to: 'tool', label: 'JSON, or 304', tone: 'wire', dashed: true, only: 'miss', note: 'A 304 means the stored events are still right.' },
+      { from: 'tool', to: 'kv', label: 'kv.put(answer)', tone: 'accent', only: 'miss', note: 'Store the answer, fresh for 15 minutes and kept for 24 hours.' },
+      { from: 'tool', to: 'worker', label: 'tool result', dashed: true, note: 'One object, in both result fields.' },
+      { from: 'worker', to: 'client', label: 'event: message', dashed: true, note: 'One server-sent event (SSE) with the result, then the response closes.' },
+    ]}
+  />
+</Probe>
+
+<Probe label="the code" kind="code">
+
+```ts
+// src/cache.ts, the core of fetchWithEtagCache
+if (cached && Date.now() < cached.freshUntil) return cached.body;   // fresh: no network
+if (cached) headers.set('If-None-Match', cached.etag);           // stale: ask "changed?"
+const response = await fetch(url, { headers });
+if (response.status === 304) renew(cached);                     // unchanged: reuse body
+// KV expirationTtl = fresh window × REVALIDATION_WINDOW_MULTIPLIER (8)
+```
+
+</Probe>
+
+<RunTool tool="get_recent_work" />
+
+</Note>
+
+<Note id="fewer-calls" title="Fewer calls to GitHub" commit="6364775" repo={REPO}>
+
+Without a token, recent work uses <Term t="rest">REST</Term>: one call for my repos, one for my orgs, one per org, plus events and a PR search. That's 4 plus however many orgs I'm a part of. With a token, it's one <Term t="graphql">GraphQL</Term> query for repos and PRs, plus one call for events that runs at the same time.
+
+<FanOut />
+
+Calls that don't depend on each other run at the same time with <Term t="promise-all" />, like a repo's README, languages and file tree. On Workers, waiting on a fetch doesn't count as <Term t="cpu-time">CPU time</Term>, so this makes answers faster but doesn't save CPU.
+
+<Key>The cache is what saves work.</Key>
+
+The MCP server is rebuilt on every request, so the tool schemas moved out of the request code. Now they're built once and reused across requests.
+
+<RunTool tool="get_repo_detail" args={{ owner: 'Aneesh-382005', repo: 'folio.mcp', detail_level: 'deep' }} />
+
+</Note>
+
+<Note id="messages" title="Letting people message me (but not spam me)" commit={['4d65ab7', '93f3ed1']} repo={REPO}>
+
+<Term t="send_message" /> lets anyone's assistant email me through <Term t="resend">Resend</Term>. I wanted that, but I didn't want an agent stuck in a loop filling my inbox. So every field has a length limit, everything is <Term t="html-escaped">HTML-escaped</Term> so nobody can put markup in my inbox, and each IP can send 3 messages every 24 hours, tracked in <Term t="kv-store">KV</Term>.
+
+<RateLimit />
+
+The IP comes from <Term t="cf-connecting-ip" />, a header Cloudflare sets itself. An early version fell back to <Term t="x-forwarded-for" />, which anyone can fake, so that's gone.
+
+
+Some people send nice messages without a reply-to email, so I can't answer them. The tool only asks for an email if they want a reply.
+
+</Note>
+
+<Note id="same-thing" title="Every client should see the same thing" commit="2793013" repo={REPO}>
+
+An MCP tool result has two slots, <Term t="content" /> (text) and <Term t="structured-content" /> (JSON). Both arrive in the same response, but clients don't agree on which one they pass to the model. When I tested, Claude only used structuredContent, while ChatGPT seemed to use both.
+
+<ClientSwitch />
+
+<Key>So now both are built from the same object, and a test checks they match.</Key>
+
+The [MCP spec](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content) suggests the same thing. If a tool returns structuredContent, it should also put the same JSON in content.
+
+<RunTool tool="get_profile" checkSame />
+
+</Note>
+
+## Try it
+
+That's every optimization I've made so far, and I've kind of hit a wall on what else to do. Which is the reason this post exists. If you see something I missed, or would've done it differently, I'd like to hear it.
+
+<TalkLinks repo="Aneesh-382005/folio.mcp" />
+
+The server's at <code>{MCP_URL}</code> (no auth).
+
+<InstallButtons name="folio" />
+

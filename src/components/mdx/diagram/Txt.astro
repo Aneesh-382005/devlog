@@ -1,0 +1,14 @@
+---
+/** Free text in a diagram: <Txt x={20} y={40} kind="cap">MCP CLIENTS</Txt> */
+interface Props {
+  x: number;
+  y: number;
+  anchor?: 'start' | 'middle' | 'end';
+  kind?: 'cap' | 'lbl' | 'sub' | 'mono' | 'quote' | 'big';
+  tone?: 'ink' | 'accent' | 'wire' | 'ok' | 'bad' | 'dim';
+  g?: string;
+}
+const { x, y, anchor = 'start', kind = 'sub', tone, g } = Astro.props;
+---
+
+<text class:list={['dg-txt', `k-${kind}`, tone && `t-${tone}`]} x={x} y={y} text-anchor={anchor} data-g={g}><slot /></text>

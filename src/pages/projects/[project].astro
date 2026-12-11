@@ -1,0 +1,36 @@
+---
+import Base from '@/layouts/Base.astro';
+import EntryList from '@/components/site/EntryList.astro';
+import { getNumberedDevlogs } from '@/lib/posts';
+import { projectInfo, projectSlug } from '@/data/projects';
+
+export async function getStaticPaths() {
+  const items = await getNumberedDevlogs();
+  const keys = [...new Set(items.map((i) => i.post.data.project))];
+  return keys.map((key) => ({ params: { project: projectSlug(key) }, props: { key, items: items.filter((i) => i.post.data.project === key) } }));
+}
+const { key, items } = Astro.props;
+const p = projectInfo(key);
+---
+
+<Base title={`Notes from ${p.name}`} description={p.blurb || `Devlogs about ${p.name}.`}>
+  <div class="page">
+    <p class="kicker">~/devlog/{p.name}</p>
+    <h1><span class="prompt" aria-hidden="true">$ </span>ls {p.name}/</h1>
+    {p.blurb && <p class="blurb"># {p.blurb}</p>}
+    <p class="links">
+      {p.repo && <a href={p.repo}>source ↗</a>}
+      {p.url && <code>{p.url}</code>}
+    </p>
+    <EntryList items={items} />
+  </div>
+</Base>
+
+<style>
+  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; font-family: var(--font-mono); }
+  .kicker { margin: 0 0 0.8rem; color: var(--accent); font-size: 0.85rem; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); margin: 0 0 0.6rem; }
+  .blurb { color: var(--ink-2); margin: 0 0 0.6rem; font-size: 0.9rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin: 0 0 2rem; }
+  .links code { color: var(--ink-3); }
+</style>

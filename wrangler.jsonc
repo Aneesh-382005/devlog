@@ -1,0 +1,15 @@
+{
+  // Static-only Worker: no `main` script. Cloudflare serves dist/ as Workers
+  // static assets. Requests to static assets are free and unlimited on the
+  // Free plan (checked against developers.cloudflare.com/workers/platform/pricing, Nov 2026).
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "devlog",
+  "compatibility_date": "2026-11-07",
+  "assets": {
+    "directory": "./dist",
+    // Serve dist/404.html with a real 404 status for unknown paths.
+    "not_found_handling": "404-page",
+    // /log/foo -> /log/foo/ (Astro writes /log/foo/index.html).
+    "html_handling": "auto-trailing-slash"
+  }
+}

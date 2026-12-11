@@ -1,0 +1,113 @@
+/* The site is neutral ink; color belongs to the notes. Each note takes the next hue, --h1 to --h6 (classes in global.css). */
+:root[data-skin='terminal'] {
+  color-scheme: light;
+  --bg: #eef0f6;
+  --surface: #ffffff;            /* figure + story boxes */
+  --surface-2: #e1e3ee;          /* code background */
+  --sunken: #e7e9f2;
+  --ink: #221d2e;
+  --ink-2: #5f5872;
+  --ink-3: #7d7690;
+  --rule: #d4d6e3;
+  --rule-strong: #a49eb7;
+  --edge: rgb(34 29 46 / 0.3);   /* dashed figure borders */
+  --line-c: #3b2f4a;             /* diagram linework */
+  --link: #9a5600;
+  --mark: #9a5600;               /* prompt, cursor, highlights */
+  --mark-ink: #ffffff;
+  --accent: #9a5600;             /* traffic that stays inside the system */
+  --accent-soft: #f6e7d2;
+  --wire: #3b54c4;               /* traffic that leaves for the internet */
+  --wire-soft: #e0e5fa;
+  --ok: #2f7a3a;
+  --ok-soft: #dcefd9;
+  --bad: #c2410c;
+  --bad-soft: #fbe2d6;
+
+  --tag-ink: #221d2e;
+  --tag-bug: #ff9d92;
+  --tag-cause: #ffd97f;
+  --tag-fixed: #93e3bd;
+  --tag-open: #f6c7a0;
+  --tag-lesson: #d5c9ff;
+  --tag-ship: #b4d6ff;
+
+  --console: #1f1a28;
+  --console-fg: #ffb454;
+  --console-ink: #e9dcc4;
+  --console-dim: #c9b48f;
+  --console-ok: #c6e48b;
+  --console-bad: #ff8f5a;
+  --console-edge: rgb(34 29 46 / 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='terminal']:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #211d2b;
+    --surface: #2a2433;
+    --surface-2: #352f45;
+    --sunken: #1b1723;
+    --ink: #f4efe6;
+    --ink-2: #b8a27f;
+    --ink-3: #8f8070;
+    --rule: #3b3448;
+    --rule-strong: #6b5e57;
+    --edge: rgb(255 180 84 / 0.3);
+    --line-c: #ffb454;
+    --link: #ffb454;
+    --mark: #ffb454;
+    --mark-ink: #211d2b;
+    --accent: #ffb454;
+    --accent-soft: rgb(255 180 84 / 0.12);
+    --wire: #a9b8ff;
+    --wire-soft: rgb(169 184 255 / 0.12);
+    --ok: #c6e48b;
+    --ok-soft: rgb(198 228 139 / 0.12);
+    --bad: #ff8f5a;
+    --bad-soft: rgb(255 143 90 / 0.14);
+    --tag-ink: #211d2b;
+    --tag-bug: #ff8f5a;
+    --tag-cause: #ffd36e;
+    --tag-fixed: #c6e48b;
+    --tag-open: #ffb37a;
+    --tag-lesson: #c3b2ff;
+    --tag-ship: #8ec5ff;
+    --console: #17131e;
+    --console-edge: rgb(255 180 84 / 0.3);
+  }
+}
+:root[data-skin='terminal'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #211d2b;
+  --surface: #2a2433;
+  --surface-2: #352f45;
+  --sunken: #1b1723;
+  --ink: #f4efe6;
+  --ink-2: #b8a27f;
+  --ink-3: #8f8070;
+  --rule: #3b3448;
+  --rule-strong: #6b5e57;
+  --edge: rgb(255 180 84 / 0.3);
+  --line-c: #ffb454;
+  --link: #ffb454;
+  --mark: #ffb454;
+  --mark-ink: #211d2b;
+  --accent: #ffb454;
+  --accent-soft: rgb(255 180 84 / 0.12);
+  --wire: #a9b8ff;
+  --wire-soft: rgb(169 184 255 / 0.12);
+  --ok: #c6e48b;
+  --ok-soft: rgb(198 228 139 / 0.12);
+  --bad: #ff8f5a;
+  --bad-soft: rgb(255 143 90 / 0.14);
+  --tag-ink: #211d2b;
+  --tag-bug: #ff8f5a;
+  --tag-cause: #ffd36e;
+  --tag-fixed: #c6e48b;
+  --tag-open: #ffb37a;
+  --tag-lesson: #c3b2ff;
+  --tag-ship: #8ec5ff;
+  --console: #17131e;
+  --console-edge: rgb(255 180 84 / 0.3);
+}

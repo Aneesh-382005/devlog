@@ -1,0 +1,29 @@
+/* Type, space and motion. Colors live in src/styles/skins/. */
+:root {
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-display: var(--font-mono);
+  --font-label: var(--font-mono);
+  --font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* type scale: ~1.25 ratio, fluid at the top end */
+  --step--2: 0.74rem;
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: clamp(1.2rem, 1.1rem + 0.4vw, 1.35rem);
+  --step-2: clamp(1.45rem, 1.25rem + 0.9vw, 1.8rem);
+  --step-3: clamp(1.8rem, 1.45rem + 1.6vw, 2.4rem);
+  --step-4: clamp(2.2rem, 1.6rem + 3vw, 3.4rem);
+
+  --gutter: 16px;
+  /* the reading column: about 65-72 characters of body text at desktop size */
+  --measure: 44rem;
+  --line: 1.5px;
+  --radius: 4px;
+  --radius-lg: 10px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 160ms;
+}
+@media (min-width: 720px) {
+  :root { --gutter: 32px; --step-0: 1.1875rem; }
+}

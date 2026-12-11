@@ -1,0 +1,40 @@
+---
+/** A closed <details> drawer: <Probe label="The code" kind="code">...</Probe> */
+interface Props {
+  label: string;
+  kind?: string;
+  open?: boolean;
+}
+const { label, kind = 'diagram', open = false } = Astro.props;
+---
+
+<details class="probe" open={open}>
+  <summary>
+    <span class="probe-caret" aria-hidden="true">▸</span>
+    <span class="probe-label">{label}</span>
+    <span class="probe-kind">{kind}</span>
+  </summary>
+  <div class="probe-body"><slot /></div>
+</details>
+
+<style>
+  .probe { margin: 1rem 0; border: 1px dashed var(--edge); border-radius: var(--radius); }
+  summary {
+    display: flex; align-items: baseline; gap: 0.6rem;
+    padding: 0.5rem 0.75rem; cursor: pointer; list-style: none;
+    font-family: var(--font-mono); font-size: 0.82rem;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--accent); }
+  .probe-caret { color: var(--accent); transition: transform var(--dur) var(--ease-out); display: inline-block; }
+  .probe[open] .probe-caret { transform: rotate(90deg); }
+  .probe-label { flex: 1; font-weight: 600; }
+  .probe-kind { font-size: 0.7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .probe[open] summary { border-bottom: 1px dashed var(--edge); }
+  .probe-body { padding: 0.8rem 0.75rem 0.4rem; min-width: 0; }
+  .probe-body > :global(:first-child) { margin-top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .probe[open] .probe-body { animation: probe-in 200ms var(--ease-out); }
+  }
+  @keyframes probe-in { from { opacity: 0; transform: translateY(-4px); } }
+</style>

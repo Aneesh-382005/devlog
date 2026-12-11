@@ -1,0 +1,290 @@
+---
+/**
+ * A step-through sequence diagram, with optional variants such as cache hit/miss.
+ *
+ *   <Sequence title="..." lanes={[{ id: 'client', label: 'MCP client' }, { id: 'worker', label: 'Worker' }]}
+ *     steps={[{ from: 'client', to: 'worker', label: 'POST tools/call', note: '...' }]} />
+ *
+ * On a step: `only` limits it to one variant, `par` joins it to the previous step, `tally` adds to the counter.
+ * Without JS every message is drawn and every note is listed.
+ */
+import Plate from './Plate.astro';
+import { wireGeometry, type Pt } from '@/lib/geometry';
+
+interface Lane { id: string; label: string; tone?: string }
+interface Step {
+  from: string; to: string; label: string; note?: string;
+  tone?: 'ink' | 'accent' | 'wire' | 'ok' | 'bad' | 'dim';
+  dashed?: boolean; only?: string; par?: boolean; tally?: number;
+}
+interface Variant { id: string; label: string; band?: string }
+interface Props {
+  /** One plain line above the figure: what to press or drag */
+  hint?: string;
+  lanes: Lane[];
+  steps: Step[];
+  variants?: Variant[];
+  initialVariant?: string;
+  title?: string;
+  caption?: string;
+  source?: string;
+  tallyLabel?: string;
+  width?: number;
+  rowH?: number;
+  minWidth?: number;
+  autoplayMs?: number;
+}
+const {
+  hint, lanes, steps, variants = [], initialVariant, title, caption, source, tallyLabel,
+  width = 900, rowH = 48, minWidth = 660, autoplayMs = 1700,
+} = Astro.props;
+
+const margin = 80;
+const laneX = new Map(lanes.map((l, i) => [l.id, lanes.length === 1 ? width / 2 : margin + (i * (width - 2 * margin)) / (lanes.length - 1)]));
+const y0 = 104;
+const rows = steps.map((s, i) => ({ ...s, i, y: y0 + i * rowH }));
+const height = y0 + rows.length * rowH + 8;
+
+// logical steps: a row with par:true joins the previous row's step
+let logical = -1;
+const rowStep = rows.map((r) => (r.par && logical >= 0 ? logical : ++logical));
+const stepCount = logical + 1;
+const stepNotes = Array.from({ length: stepCount }, (_, k) => {
+  const rs = rows.filter((_, i) => rowStep[i] === k);
+  const name = (id: string) => lanes.find((l) => l.id === id)?.label ?? id;
+  const route = rs[0].from === rs[0].to ? name(rs[0].from) : `${name(rs[0].from)} → ${name(rs[0].to)}`;
+  return { k, route, only: rs[0].only, labels: rs.map((r) => r.label), note: rs.map((r) => r.note).filter(Boolean).join(' '), tally: rs.reduce((a, r) => a + (r.tally ?? 0), 0) };
+});
+
+// bands around contiguous rows that belong to one variant
+const bands: { y: number; h: number; label: string }[] = [];
+for (let i = 0; i < rows.length; ) {
+  const only = rows[i].only;
+  let j = i;
+  while (j + 1 < rows.length && rows[j + 1].only === only) j++;
+  const v = variants.find((x) => x.id === only);
+  if (only && v?.band) bands.push({ y: rows[i].y - rowH / 2 - 2, h: (j - i + 1) * rowH, label: v.band });
+  i = j + 1;
+}
+
+const geo = rows.map((r) => {
+  const x1 = laneX.get(r.from), x2 = laneX.get(r.to);
+  if (x1 == null || x2 == null) throw new Error(`<Sequence> unknown lane in step "${r.label}"`);
+  if (x1 === x2) {
+    const pts: Pt[] = [[x1 + 2, r.y - 9], [x1 + 46, r.y - 9], [x1 + 46, r.y + 9], [x1 + 3, r.y + 9]];
+    return { self: true, g: wireGeometry(pts, 'end', 9, 5), lx: x1 + 56, ly: r.y + 5, anchor: 'start', x1, x2 };
+  }
+  const dirn = Math.sign(x2 - x1);
+  const pts: Pt[] = [[x1 + dirn * 2, r.y], [x2 - dirn * 3, r.y]];
+  return { self: false, g: wireGeometry(pts, 'end'), lx: (x1 + x2) / 2, ly: r.y - 9, anchor: 'middle', x1, x2 };
+});
+const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
+---
+
+<Plate hint={hint} title={title} caption={caption} source={source} class="seq" data-seq data-autoplay={autoplayMs} data-variant={startVariant} data-tallies={stepNotes.map((n) => n.tally).join(',')} tabindex="-1">
+  <div class="ctl-row seq-ctl" hidden data-js-only>
+    <button type="button" class="ctl" data-prev aria-label="Previous step">‹ back</button>
+    <button type="button" class="ctl" data-play aria-pressed="false">▶ play</button>
+    <button type="button" class="ctl" data-next aria-label="Next step">next ›</button>
+    <label class="grow seq-scrub"><span class="sr-only">Step</span><input class="scrub" type="range" min="1" max={stepCount} value="1" step="1" data-range /></label>
+    <output class="readout seq-count" data-count aria-live="off">1 / {stepCount}</output>
+  </div>
+  {
+    variants.length > 0 && (
+      <div class="ctl-row" hidden data-js-only>
+        <span class="label">case</span>
+        <div class="seg" role="group" aria-label="Which case">
+          {variants.map((v) => (
+            <button type="button" data-variant-btn={v.id} aria-pressed={v.id === startVariant ? 'true' : 'false'}>{v.label}</button>
+          ))}
+        </div>
+        {tallyLabel && <output class="readout seq-tally" data-tally data-label={tallyLabel}>0 {tallyLabel}</output>}
+      </div>
+    )
+  }
+  {variants.length === 0 && tallyLabel && <div class="ctl-row" hidden data-js-only><output class="readout seq-tally" data-tally data-label={tallyLabel}>0 {tallyLabel}</output></div>}
+
+  <div class="dg-scroll">
+    <svg class="dg-svg seq-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Sequence diagram${title ? `: ${title}` : ''}. Steps are listed below.`} style={`--dg-min:${minWidth}px`}>
+      {bands.map((b) => (
+        <g class="seq-band">
+          <rect x={margin - 60} y={b.y} width={width - 2 * margin + 120} height={b.h} />
+          <text class="dg-cap" x={width - margin + 52} y={b.y + b.h - 7} text-anchor="end">{b.label}</text>
+        </g>
+      ))}
+      {lanes.map((l) => {
+        const x = laneX.get(l.id)!;
+        return (
+          <g class={`dg-node tone-${l.tone ?? 'plain'}`}>
+            <rect class="dg-box" x={x - 64} y={14} width={128} height={42} rx="1.5" />
+            <text class="dg-title" x={x} y={40} text-anchor="middle">{l.label}</text>
+            <line class="seq-life" x1={x} y1={58} x2={x} y2={height - 4} />
+          </g>
+        );
+      })}
+      {rows.map((r, i) => (
+        <g class:list={['seq-msg dg-wire', `tone-${r.tone ?? 'ink'}`, { dashed: r.dashed, self: geo[i].self }]} data-row={i} data-step={rowStep[i]} data-only={r.only} data-x1={geo[i].x1} data-x2={geo[i].x2} data-y={r.y}>
+          <path class="dg-line" d={geo[i].g.d} />
+          {geo[i].g.heads.map((p) => <polygon class="dg-head" points={p} />)}
+          <text class="dg-wlabel mono" x={geo[i].lx} y={geo[i].ly} text-anchor={geo[i].anchor}>{r.label}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+
+  <ol class="seq-notes">
+    {stepNotes.map((s) => (
+      <li data-note={s.k} data-only={s.only}>
+        <span class="seq-n readout" aria-hidden="true"></span>
+        <span class="seq-route readout">{s.route}</span>
+        <strong class="readout">{s.labels.join(' + ')}</strong>
+        {s.only && variants.length > 0 && <span class="label seq-only"> only on {variants.find((v) => v.id === s.only)?.label ?? s.only}</span>}
+        {s.note && <span class="seq-note"> {s.note}</span>}
+      </li>
+    ))}
+  </ol>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-seq]').forEach((fig) => {
+    if (fig.dataset.seqReady) return;
+    fig.dataset.seqReady = '1';
+    fig.classList.add('js');
+    fig.querySelectorAll<HTMLElement>('[data-js-only]').forEach((el) => (el.hidden = false));
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rows = [...fig.querySelectorAll<SVGGElement>('.seq-msg')];
+    const notes = [...fig.querySelectorAll<HTMLLIElement>('[data-note]')];
+    const range = fig.querySelector<HTMLInputElement>('[data-range]')!;
+    const count = fig.querySelector<HTMLOutputElement>('[data-count]')!;
+    const tally = fig.querySelector<HTMLOutputElement>('[data-tally]');
+    const tallyLabel = tally?.dataset.label ?? '';
+    const play = fig.querySelector<HTMLButtonElement>('[data-play]')!;
+    const vbtns = [...fig.querySelectorAll<HTMLButtonElement>('[data-variant-btn]')];
+    const stepTally = new Map<number, number>();
+    const rawTallies = (fig.dataset.tallies ?? '').split(',').map(Number);
+    rawTallies.forEach((t, k) => stepTally.set(k, t || 0));
+
+    const narrowMq = matchMedia('(max-width: 600px)');
+    let variant = fig.dataset.variant ?? '';
+    let idx = 0;
+    let timer: number | undefined;
+
+    const visibleSteps = () => {
+      const all = notes.map((li) => ({ k: Number(li.dataset.note), only: li.dataset.only }));
+      return all.filter((s) => !s.only || !variant || s.only === variant).map((s) => s.k);
+    };
+
+    const packet = (row: SVGGElement) => {
+      if (reduce || row.classList.contains('self')) return;
+      const x1 = Number(row.dataset.x1), x2 = Number(row.dataset.x2), y = Number(row.dataset.y);
+      const sq = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      sq.setAttribute('class', 'seq-packet');
+      sq.setAttribute('x', String(x1 - 5));
+      sq.setAttribute('y', String(y - 5));
+      sq.setAttribute('width', '10');
+      sq.setAttribute('height', '10');
+      row.appendChild(sq);
+      const a = sq.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${x2 - x1}px)` }], { duration: 520, easing: 'cubic-bezier(.3,.6,.2,1)' });
+      a.onfinish = () => sq.remove();
+    };
+
+    const render = (animate = true) => {
+      const vis = visibleSteps();
+      idx = Math.max(0, Math.min(idx, vis.length - 1));
+      const cur = vis[idx];
+      rows.forEach((r) => {
+        const k = Number(r.dataset.step);
+        const pos = vis.indexOf(k);
+        r.classList.toggle('skip', pos === -1);
+        r.classList.toggle('past', pos !== -1 && pos < idx);
+        r.classList.toggle('current', pos === idx);
+        r.classList.toggle('future', pos > idx);
+        if (pos === idx && animate) packet(r);
+      });
+      notes.forEach((li) => {
+        const k = Number(li.dataset.note);
+        li.classList.toggle('current', k === cur);
+        const pos = vis.indexOf(k);
+        li.classList.toggle('skip', pos === -1);
+        const n = li.querySelector('.seq-n');
+        if (n) n.textContent = pos >= 0 ? String(pos + 1).padStart(2, '0') : '--';
+      });
+      range.max = String(vis.length);
+      range.value = String(idx + 1);
+      count.textContent = `${idx + 1} / ${vis.length}`;
+      if (tally) {
+        // On phones every step of the case is listed at once, so count them all.
+        const upto = narrowMq.matches ? vis.length : idx + 1;
+        const sum = vis.slice(0, upto).reduce((a, k) => a + (stepTally.get(k) ?? 0), 0);
+        tally.textContent = `${sum} ${sum === 1 ? tallyLabel.replace(/s$/, '') : tallyLabel}`;
+      }
+      fig.querySelector<HTMLButtonElement>('[data-prev]')!.disabled = idx === 0;
+      fig.querySelector<HTMLButtonElement>('[data-next]')!.disabled = idx === vis.length - 1;
+    };
+
+    const stop = () => { if (timer) clearInterval(timer); timer = undefined; play.setAttribute('aria-pressed', 'false'); play.textContent = '▶ play'; };
+    const go = (d: number) => { idx += d; render(); };
+
+    fig.querySelector('[data-prev]')!.addEventListener('click', () => { stop(); go(-1); });
+    fig.querySelector('[data-next]')!.addEventListener('click', () => { stop(); go(1); });
+    range.addEventListener('input', () => { stop(); idx = Number(range.value) - 1; render(); });
+    play.addEventListener('click', () => {
+      if (timer) return stop();
+      if (idx >= visibleSteps().length - 1) { idx = 0; render(); }
+      play.setAttribute('aria-pressed', 'true');
+      play.textContent = '❚❚ pause';
+      timer = window.setInterval(() => {
+        if (idx >= visibleSteps().length - 1) return stop();
+        go(1);
+      }, reduce ? 2600 : Number(fig.dataset.autoplay) || 1700);
+    });
+    vbtns.forEach((b) => b.addEventListener('click', () => {
+      variant = b.dataset.variantBtn!;
+      vbtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render(false);
+    }));
+    fig.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).matches('input')) return;
+      if (e.key === 'ArrowRight') { stop(); go(1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { stop(); go(-1); e.preventDefault(); }
+    });
+    narrowMq.addEventListener('change', () => render(false));
+    render(false);
+  });
+</script>
+
+<style is:global>
+  .seq-life { stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 2 5; }
+  .seq-band rect { fill: var(--accent-soft); opacity: 0.55; }
+  .seq-band .dg-cap { fill: var(--accent) !important; }
+  .seq-packet { fill: var(--mark); stroke: var(--ink); stroke-width: 1.5; }
+  .seq.js .seq-msg { transition: opacity 200ms var(--ease-out); }
+  .seq.js .seq-msg.future { opacity: 0.2; }
+  .seq.js .seq-msg.skip { opacity: 0.07; }
+  .seq.js .seq-msg.current .dg-line { stroke-width: 3.5; }
+  .seq.js .seq-msg.current .dg-wlabel { font-weight: 700; }
+  .seq.js .seq-msg.current .dg-wlabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .seq-notes { list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: var(--step--1); }
+  .seq-notes li { display: block; padding: 0.35rem 0; border-top: 1px dashed var(--rule); }
+  .seq-n { margin-right: 0.5rem; color: var(--ink-3); }
+  .seq.js .seq-notes li { display: none; border: 1px solid var(--edge); background: var(--surface); padding: 0.6rem 0.8rem; min-height: 4.2em; }
+  .seq.js .seq-notes li.current { display: block; }
+  .seq.js .seq-notes li.current .seq-n { background: var(--mark); color: var(--mark-ink); padding: 0.05em 0.35em; }
+  .seq-only { margin-left: 0.3rem; }
+  .seq-count, .seq-tally { white-space: nowrap; }
+  .seq-tally { margin-left: auto; padding: 0.2rem 0.5rem; border: var(--line) solid var(--wire); color: var(--wire); }
+  .seq-scrub { display: flex; align-items: center; }
+  .seq-route { display: none; }
+  /* phones: no sideways diagram. The steps become a plain top-to-bottom list
+     for the chosen case, so the back/play/next controls aren't needed. */
+  @media (max-width: 600px) {
+    .seq .dg-scroll, .seq .seq-ctl { display: none !important; }
+    .seq.js .seq-notes li { display: block; min-height: 0; border: 0; border-top: 1px dashed var(--rule); background: none; padding: 0.5rem 0; }
+    .seq.js .seq-notes li.skip { display: none; }
+    .seq.js .seq-notes li .seq-n { background: none; color: var(--ink-3); padding: 0; }
+    .seq-route { display: block; color: var(--ink-2); font-size: 0.78rem; }
+    .seq-notes strong { color: var(--accent); }
+    .seq-note { display: block; }
+  }
+</style>

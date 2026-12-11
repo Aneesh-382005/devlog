@@ -1,0 +1,190 @@
+{
+  "pr_backstories": {
+    "subject": "rust-lang/rustup#4986 as returned by get_recent_work",
+    "before": {
+      "commit": "be55442",
+      "date": "2026-08-03",
+      "how": "replayed the commit's own tool code against GitHub on 2026-11-08 (no token, REST path)",
+      "structuredContent_entry": {
+        "title": "Add `rustup doc --serve` to serve docs over local HTTP",
+        "html_url": "https://github.com/rust-lang/rustup/pull/4986",
+        "repo": "rust-lang/rustup",
+        "state": "merged",
+        "created_at": "2026-07-29T18:05:24Z",
+        "closed_at": "2026-07-31T21:03:02Z",
+        "summary": "`rustup doc` currently opens the local Rust documentation as `file://` URLs using the system's default browser, but sandbox browsers are unable to access the documentation. The browser opens, just to display an \"Access denied\" error\nAdds an opt-in `--serve` flag. So instead of building a `file://` URL, `rustup doc --serve` opens an `http://127.0.0.1:<port>/...`\nURL instead, which can be accessed by a sandboxed browser. Default `rustup doc` behavior is completely unchanged.\n- Bind only to `127.0.0.1` on an ephemeral port.\n- Serve the  documentation directory as root so it keeps the relative links/CSS/JS/search working\n- Reject path traversal attempts (`..` or absolute paths) to keep requests confined to the doc root.\n- Keep the server running until the user exits with `Ctrl+C`. Did not go with any idle timeouts because a timeout would be arbitrary and could interrupt reading.\n- Promote `hyper` (`server` + `http1`) from a dev-dependency to a dependency. Although `reqwest` already depends on `hyper`, that only exposes its client-side functionality internally, so a direct dependency is required to use the server APIs. `Cargo.lock` adds no new packages, and the release binary grows from **14,001,792** to **14,204,752** bytes (**+198.2 KiB**, **+1.45%**).\n- I did think of automatic fallback but `rustup` can tell whether the browser was launched, but not whether it successfully rendered the documentation.\n- `cargo build` and `cargo clippy --all-targets --features test` pass cleanly.\n- `cargo test --features test download::tests`: 5/5 tests pass.\n- Manual: Verified `rustup doc --serve` and `rustup doc --serve std::vec`. Docs, assets, and relative links load correctly, invalid paths return 404, and Ctrl-C stops the server and releases the port.\nFixes #4975"
+      },
+      "content_line": "- rust-lang/rustup: Add `rustup doc --serve` to serve docs over local HTTP \u2014 `rustup doc` currently opens the local Rust documentation as `file://` URLs using the system's default browser, but sandbox browsers are unable to access the documentation. The browser opens, just to display an \"Access denied\" error Adds an opt-in `--serve` flag. So instead of building a `file://` URL, `rustup doc --serve` opens an `http://127.0.0.1:<port>/...` URL instead, which can be accessed by a sandboxed browser. Default `rustup doc` behavior is completely unchanged. - Bind only to `127.0.0.1` on an ephemeral port. - Serve the documentation directory as root so it keeps the relative links/CSS/JS/search working - Reject path traversal attempts (`..` or absolute paths) to keep requests confined to the doc root. - Keep the server running until the user exits with `Ctrl+C`. Did not go with any idle timeouts because a timeout would be arbitrary and could interrupt reading. - Promote `hyper` (`server` + `http1`) from a dev-dependency to a dependency. Although `reqwest` already depends on `hyper`, that only exposes its client-side functionality internally, so a direct dependency is required to use the server APIs. `Cargo.lock` adds no new packages, and the release binary grows from **14,001,792** to **14,204,752** bytes (**+198.2 KiB**, **+1.45%**). - I did think of automatic fallback but `rustup` can tell whether the browser was launched, but not whether it successfully rendered the documentation. - `cargo build` and `cargo clippy --all-targets --features test` pass cleanly. - `cargo test --features test download::tests`: 5/5 tests pass. - Manual: Verified `rustup doc --serve` and `rustup doc --serve std::vec`. Docs, assets, and relative links load correctly, invalid paths return 404, and Ctrl-C stops the server and releases the port. Fixes #4975"
+    },
+    "after": {
+      "commit": "cc5874f",
+      "date": "2026-10-28",
+      "how": "live production call on 2026-11-08",
+      "structuredContent_entry": {
+        "title": "Add `rustup doc --serve` to serve docs over local HTTP",
+        "html_url": "https://github.com/rust-lang/rustup/pull/4986",
+        "repo": "rust-lang/rustup",
+        "state": "merged",
+        "created_at": "2026-07-29T18:05:24Z",
+        "closed_at": "2026-07-31T21:03:02Z",
+        "summary": "`rustup doc` currently opens the local Rust documentation as `file://` URLs using the system's default browser, but sandbox browsers are unable to access the documentation. The browser opens, just to display an \"Access denied\" error\nAdds an opt-in `--serve` flag. So instead of building a `file://` URL, `rustup doc --serve` opens an `http://127.0.0.1:<port>/...`\nURL instead, which can be accessed by a sandboxed browser. Default `rustup doc` behavior is completely unchanged.\n- Bind only to `127.0.0.1` on an ephemeral port.\n- Serve the  documentation directory as root so it keeps the relative links/CSS/JS/search working\n- Reject path traversal attempts (`..` or absolute paths) to keep requests confined to the doc root.\n- Keep the server running until the user exits with `Ctrl+C`. Did not go with any idle timeouts because a timeout would be arbitrary and could interrupt reading.\n- Promote `hyper` (`server` + `http1`) from a dev-dependency to a dependency. Although `reqwest` already depends on `hyper`, that only exposes its client-side functionality internally, so a direct dependency is required to use the server APIs. `Cargo.lock` adds no new packages, and the release binary grows from **14,001,792** to **14,204,752** bytes (**+198.2 KiB**, **+1.45%**).\n- I did think of automatic fallback but `rustup` can tell whether the browser was launched, but not whether it successfully rendered the documentation.\n- `cargo build` and `cargo clippy --all-targets --features test` pass cleanly.\n- `cargo test --features test download::tests`: 5/5 tests pass.\n- Manual: Verified `rustup doc --serve` and `rustup doc --serve std::vec`. Docs, assets, and relative links load correctly, invalid paths return 404, and Ctrl-C stops the server and releases the port.\nFixes #4975",
+        "days_from_issue_to_merge": 5,
+        "linked_issues": [
+          {
+            "number": 4975,
+            "title": "Improve `rustup doc` UX with sandboxed default browser",
+            "html_url": "https://github.com/rust-lang/rustup/issues/4975",
+            "repo": "rust-lang/rustup",
+            "state": "closed",
+            "author": "Aneesh-382005",
+            "created_at": "2026-07-26T17:48:05Z",
+            "closed_at": "2026-07-31T21:03:03Z",
+            "comment_count": 3,
+            "summary": "`rustup doc` currently opens the local Rust documentation using the system's default browser.\nOn Ubuntu, if the default browser is a sandboxed browser (such as the Snap packages of Brave or Firefox), the browser may be unable to access the documentation stored under `~/.rustup` via a `file://` URL. From the user's perspective, `rustup doc` appears to fail and the browser only displays an \"Access denied\" or similar error.\nThis appears to be caused by the browser's sandbox rather than a bug in `rustup`. However, the current experience is confusing because users receive no indication that the failure is caused by browser restrictions or what they can do instead.\nIdeally, `rustup doc` could provide a more helpful experience when the local documentation cannot be opened.\nSome possible approaches (not prescriptive) are:\n- Detect when opening the documentation fails and print a message explaining that sandboxed browsers (such as Snap or Flatpak packages) may not be able to access documentation stored under `~/.rustup`.\n- Suggest a workaround, such as using the online documentation or serving the local documentation over HTTP.\n- If feasible, consider providing an option to serve the docume",
+            "origin": "self_raised",
+            "comments": [
+              {
+                "author": "djc",
+                "author_association": "CONTRIBUTOR",
+                "by_candidate": false,
+                "created_at": "2026-07-28T18:45:46Z",
+                "body": "I think serving minimal HTTP responses from within rustup could work well as an option. Presumably we already depend on hyper anyway via reqwest."
+              },
+              {
+                "author": "Aneesh-382005",
+                "author_association": "CONTRIBUTOR",
+                "by_candidate": true,
+                "created_at": "2026-07-29T13:16:38Z",
+                "body": "I'd like to take this.\nThe plan is to add an optional `rustup doc --serve` that spins up a minimal local HTTP server (reusing `hyper` as it's already used in `src/download/tests.rs`) bound to `127.0.0.1` on an ephemeral port, serving doc directory as server root. Default `rustup doc` behavior to remain untouched.\n\n- I have a concern about the **Lifecycle** though. Ttoday the browser tab just stays open until the user closes it, no \"session\" exists.  Serving the files would require either `Ctrl+C`-ing the server or ending it after some `x` amount of time, which is just a guessing game. Leaning "
+              },
+              {
+                "author": "djc",
+                "author_association": "CONTRIBUTOR",
+                "by_candidate": false,
+                "created_at": "2026-07-29T13:36:47Z",
+                "body": "Ctrl + C seems fine."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "content_vs_structured_repo_detail": {
+    "commit": "27e5c51",
+    "date": "2026-05-31",
+    "args": {
+      "repo": "folio.mcp",
+      "detail_level": "deep",
+      "max_readme_chars": 600,
+      "max_tree_entries": 8
+    },
+    "how": "replayed on 2026-11-08 (no token)",
+    "content_text": "Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 1 open issues | language TypeScript, HTML, CSS, JavaScript.",
+    "structuredContent": {
+      "name": "folio.mcp",
+      "full_name": "Aneesh-382005/folio.mcp",
+      "description": "A Cloudflare Workers MCP server that exposes my GitHub activity as tools for LLMs.",
+      "html_url": "https://github.com/Aneesh-382005/folio.mcp",
+      "summary": "Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 1 open issues",
+      "default_branch": "main",
+      "primary_language": "TypeScript",
+      "languages": {
+        "TypeScript": 68910,
+        "HTML": 7991,
+        "CSS": 7564,
+        "JavaScript": 5022
+      },
+      "topics": [
+        "cloudflare-workers",
+        "mcp-server"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "open_issues": 1,
+      "last_pushed_at": "2026-11-06T04:40:56Z",
+      "created_at": "2026-05-24T23:03:59Z",
+      "updated_at": "2026-11-06T04:41:00Z",
+      "license": null,
+      "archived": false,
+      "fork": false,
+      "private": false,
+      "readme": {
+        "text": "# folio.mcp\n\nCloudflare Worker MCP server for portfolio, GitHub context, and the frontend site.\n\n## What it does\n\n- `get_profile` returns basic portfolio/contact links.\n- `get_recent_work` returns recent public GitHub work from the last 12 months.\n- `get_repo_detail` returns a selected repo in summary, standard, or deep mode.\n- `send_message` sends a short contact email to Aneesh(with the current config) through Resend with IP rate limiting.\n\n## Config\n\n- Edit `src/config.ts` for profile links, GitHub username, and tool descriptions.\n- Edit `src/tools.ts` if you want to change tool schemas or \n\n[truncated at 600 characters]"
+      },
+      "tree": [
+        ".editorconfig",
+        ".github",
+        ".github/workflows",
+        ".github/workflows/deploy.yml",
+        ".gitignore",
+        ".prettierrc",
+        ".vscode",
+        ".vscode/settings.json"
+      ],
+      "fetched_at": "2026-11-08T06:18:40.367Z"
+    },
+    "after_live_cc5874f": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"name\":\"folio.mcp\",\"full_name\":\"Aneesh-382005/folio.mcp\",\"description\":\"A Cloudflare Workers MCP server that exposes my GitHub activity as tools for LLMs.\",\"html_url\":\"https://github.com/Aneesh-382005/folio.mcp\",\"summary\":\"Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 1 open issues\",\"default_branch\":\"main\",\"primary_language\":\"TypeScript\",\"languages\":{\"TypeScript\":68910,\"HTML\":7991,\"CSS\":7564,\"JavaScript\":5022},\"topics\":[\"cloudflare-workers\",\"mcp-server\"],\"stars\":0,\"forks\":0,\"open_issues\":1,\"last_pushed_at\":\"2026-11-06T04:40:56Z\",\"created_at\":\"2026-05-24T23:03:59Z\",\"updated_at\":\"2026-11-06T04:41:00Z\",\"license\":null,\"archived\":false,\"fork\":false,\"private\":false,\"readme\":{\"text\":\"# folio.mcp\\n\\nCloudflare Worker MCP server for portfolio, GitHub context, and the frontend site.\\n\\n## What it does\\n\\n- `get_profile` returns basic portfolio/contact links.\\n- `get_recent_work` returns recent public GitHub work from the last 12 months.\\n- `get_repo_detail` returns a selected repo in summary, standard, or deep mode.\\n- `send_message` sends a short contact email to Aneesh(with the current config) through Resend with IP rate limiting.\\n\\n## Config\\n\\n- Edit `src/config.ts` for profile links, GitHub username, and tool descriptions.\\n- Edit `src/tools.ts` if you want to change tool schemas or \\n\\n[truncated at 600 characters]\"},\"tree\":[\".editorconfig\",\".github\",\".github/workflows\",\".github/workflows/deploy.yml\",\".gitignore\",\".prettierrc\",\".vscode\",\".vscode/settings.json\"],\"fetched_at\":\"2026-11-08T06:20:28.870Z\"}"
+        }
+      ],
+      "structuredContent": {
+        "name": "folio.mcp",
+        "full_name": "Aneesh-382005/folio.mcp",
+        "description": "A Cloudflare Workers MCP server that exposes my GitHub activity as tools for LLMs.",
+        "html_url": "https://github.com/Aneesh-382005/folio.mcp",
+        "summary": "Aneesh-382005/folio.mcp | https://github.com/Aneesh-382005/folio.mcp | TypeScript | 0 stars | 0 forks | 1 open issues",
+        "default_branch": "main",
+        "primary_language": "TypeScript",
+        "languages": {
+          "TypeScript": 68910,
+          "HTML": 7991,
+          "CSS": 7564,
+          "JavaScript": 5022
+        },
+        "topics": [
+          "cloudflare-workers",
+          "mcp-server"
+        ],
+        "stars": 0,
+        "forks": 0,
+        "open_issues": 1,
+        "last_pushed_at": "2026-11-06T04:40:56Z",
+        "created_at": "2026-05-24T23:03:59Z",
+        "updated_at": "2026-11-06T04:41:00Z",
+        "license": null,
+        "archived": false,
+        "fork": false,
+        "private": false,
+        "readme": {
+          "text": "# folio.mcp\n\nCloudflare Worker MCP server for portfolio, GitHub context, and the frontend site.\n\n## What it does\n\n- `get_profile` returns basic portfolio/contact links.\n- `get_recent_work` returns recent public GitHub work from the last 12 months.\n- `get_repo_detail` returns a selected repo in summary, standard, or deep mode.\n- `send_message` sends a short contact email to Aneesh(with the current config) through Resend with IP rate limiting.\n\n## Config\n\n- Edit `src/config.ts` for profile links, GitHub username, and tool descriptions.\n- Edit `src/tools.ts` if you want to change tool schemas or \n\n[truncated at 600 characters]"
+        },
+        "tree": [
+          ".editorconfig",
+          ".github",
+          ".github/workflows",
+          ".github/workflows/deploy.yml",
+          ".gitignore",
+          ".prettierrc",
+          ".vscode",
+          ".vscode/settings.json"
+        ],
+        "fetched_at": "2026-11-08T06:20:28.870Z"
+      }
+    }
+  },
+  "recent_work_content_one_liner": {
+    "commit": "27e5c51",
+    "date": "2026-05-31",
+    "content_text": "Aneesh Grover recent work (18 repos). Top: Aneesh-382005/folio.mcp, Aneesh-382005/portfolio, Aneesh-382005/g-force-crew."
+  },
+  "oct16_prose_stories_excerpt": {
+    "commit": "5a80095",
+    "date": "2026-10-16",
+    "how": "today's live data rendered with that commit's stories.ts renderStories()",
+    "text": "## rust-lang/rustup: Add `rustup doc --serve` to serve docs over local HTTP\nOrigin: Aneesh Grover raised rust-lang/rustup#4975 on 2026-07-26 (self-initiated).\nProblem (rust-lang/rustup#4975 \"Improve `rustup doc` UX with sandboxed default browser\", closed) https://github.com/rust-lang/rustup/issues/4975\n  `rustup doc` currently opens the local Rust documentation using the system's default browser. On Ubuntu, if the default browser is a sandboxed browser (such as the Snap packages of Brave or Firefox), the browser may be unable to access the documentation stored under `~/.rustup` via a `file://` URL. From the user's perspective, `rustup doc` appears to fail and the browser only displays an \"Access denied\" or similar error. This appears to be caused by the browser's sandbox rather than a bug in `rustup`. However, the current experience is confusing because users receive no indication that the failure is caused by browser restrictions or what they can do instead. Ideally, `rustup doc` could provide a more helpful experience when the local documentation cannot be opened. Some possible approaches (not prescriptive) are: - Detect when opening the documentation fails and print a message explaining that sandboxed browsers (such as Snap or Flatpak packages) may not be able to access documentation stored under `~/.rustup`. - Suggest a workaround, such as using the online documentation or serving the local documentation over HTTP. - If feasible, consider providing an option to serve the docume\nDiscussion:\n  > djc [contributor], 2026-07-28: I think serving minimal HTTP responses from wi"
+  }
+}
