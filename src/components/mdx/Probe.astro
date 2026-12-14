@@ -4,15 +4,17 @@ interface Props {
   label: string;
   kind?: string;
   open?: boolean;
+  /** Closed, the handle is the note's solid primary button (for a drawer you should open) */
+  primary?: boolean;
 }
-const { label, kind = 'diagram', open = false } = Astro.props;
+const { label, kind = 'diagram', open = false, primary = false } = Astro.props;
 ---
 
-<details class="probe" open={open}>
+<details class:list={['probe', { primary }]} open={open}>
   <summary>
-    <span class="probe-caret" aria-hidden="true">▸</span>
+    <svg class="probe-caret" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M3 1.5 6.5 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
     <span class="probe-label">{label}</span>
-    <span class="probe-kind">{kind}</span>
+    {!primary && <span class="probe-kind">{kind}</span>}
   </summary>
   <div class="probe-body"><slot /></div>
 </details>
@@ -26,13 +28,24 @@ const { label, kind = 'diagram', open = false } = Astro.props;
   }
   summary::-webkit-details-marker { display: none; }
   summary:hover { color: var(--accent); }
-  .probe-caret { color: var(--accent); transition: transform var(--dur) var(--ease-out); display: inline-block; }
+  .probe-caret { color: var(--accent); transition: transform var(--dur) var(--ease-out); display: inline-block; flex: none; align-self: center; }
   .probe[open] .probe-caret { transform: rotate(90deg); }
   .probe-label { flex: 1; font-weight: 600; }
   .probe-kind { font-size: 0.7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
   .probe[open] summary { border-bottom: 1px dashed var(--edge); }
   .probe-body { padding: 0.8rem 0.75rem 0.4rem; min-width: 0; }
   .probe-body > :global(:first-child) { margin-top: 0; }
+  /* closed primary drawer: looks like the solid .go button */
+  .probe.primary:not([open]) { display: inline-block; border: 0; }
+  .probe.primary:not([open]) summary {
+    min-height: 44px; align-items: center; padding: 0.6rem 1.1rem; border-radius: var(--radius);
+    background: var(--accent); color: var(--mark-ink); font-size: 0.88rem; transition: background-color var(--dur);
+  }
+  .probe.primary:not([open]) summary:hover { background: color-mix(in srgb, var(--accent) 84%, var(--ink)); }
+  .probe.primary:not([open]) summary:active { background: color-mix(in srgb, var(--accent) 72%, var(--ink)); }
+  .probe.primary:not([open]) .probe-caret { color: inherit; }
+  .probe.primary summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (max-width: 600px) { .probe.primary:not([open]) { display: block; } .probe.primary:not([open]) summary { justify-content: center; } .probe.primary:not([open]) .probe-label { flex: none; } }
   @media (prefers-reduced-motion: no-preference) {
     .probe[open] .probe-body { animation: probe-in 200ms var(--ease-out); }
   }

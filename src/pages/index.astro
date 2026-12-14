@@ -24,11 +24,11 @@ for (const it of items) {
         with things to press and drag along the way.
       </p>
       {newest && (
-        <p class="start"><a href={postUrl(newest.post.id)}><span aria-hidden="true">→ </span>start with the newest: {newest.post.data.title}</a></p>
+        <p class="start"><a href={postUrl(newest.post.id)}>start with the newest: {newest.post.data.title}</a></p>
       )}
       <p class="links">
         <a href="/about/">about</a>
-        <a href={SITE.author.url}>portfolio ↗</a>
+        <a href={SITE.author.url}>portfolio</a>
         <a href="/rss.xml">rss</a>
         <a href="/feed.json">json feed</a>
       </p>
@@ -41,7 +41,7 @@ for (const it of items) {
           <h2 id={`p-${projectSlug(key)}`}>
             <span class="prompt" aria-hidden="true">$ </span>ls <a href={`/projects/${projectSlug(key)}/`}>{p.name}/</a>
           </h2>
-          {p.blurb && <p class="blurb"># {p.blurb}{p.repo && <> <a href={p.repo}>source ↗</a></>}</p>}
+          {p.blurb && <p class="blurb"># {p.blurb}{p.repo && <> <a href={p.repo}>source</a></>}</p>}
           <EntryList items={list} />
         </section>
       );

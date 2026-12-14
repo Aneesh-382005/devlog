@@ -52,7 +52,7 @@ const stepCount = logical + 1;
 const stepNotes = Array.from({ length: stepCount }, (_, k) => {
   const rs = rows.filter((_, i) => rowStep[i] === k);
   const name = (id: string) => lanes.find((l) => l.id === id)?.label ?? id;
-  const route = rs[0].from === rs[0].to ? name(rs[0].from) : `${name(rs[0].from)} → ${name(rs[0].to)}`;
+  const route = rs[0].from === rs[0].to ? name(rs[0].from) : `${name(rs[0].from)} to ${name(rs[0].to)}`;
   return { k, route, only: rs[0].only, labels: rs.map((r) => r.label), note: rs.map((r) => r.note).filter(Boolean).join(' '), tally: rs.reduce((a, r) => a + (r.tally ?? 0), 0) };
 });
 
@@ -83,9 +83,9 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
 
 <Plate hint={hint} title={title} caption={caption} source={source} class="seq" data-seq data-autoplay={autoplayMs} data-variant={startVariant} data-tallies={stepNotes.map((n) => n.tally).join(',')} tabindex="-1">
   <div class="ctl-row seq-ctl" hidden data-js-only>
-    <button type="button" class="ctl" data-prev aria-label="Previous step">‹ back</button>
-    <button type="button" class="ctl" data-play aria-pressed="false">▶ play</button>
-    <button type="button" class="ctl" data-next aria-label="Next step">next ›</button>
+    <button type="button" class="go" data-next>Next step</button>
+    <button type="button" class="quiet" data-prev aria-label="Previous step">back</button>
+    <button type="button" class="quiet" data-play aria-pressed="false">play</button>
     <label class="grow seq-scrub"><span class="sr-only">Step</span><input class="scrub" type="range" min="1" max={stepCount} value="1" step="1" data-range /></label>
     <output class="readout seq-count" data-count aria-live="off">1 / {stepCount}</output>
   </div>
@@ -220,20 +220,21 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
         tally.textContent = `${sum} ${sum === 1 ? tallyLabel.replace(/s$/, '') : tallyLabel}`;
       }
       fig.querySelector<HTMLButtonElement>('[data-prev]')!.disabled = idx === 0;
-      fig.querySelector<HTMLButtonElement>('[data-next]')!.disabled = idx === vis.length - 1;
+      // At the last step the primary button starts over instead of going dead.
+      fig.querySelector<HTMLButtonElement>('[data-next]')!.textContent = idx === vis.length - 1 ? 'Start over' : 'Next step';
     };
 
-    const stop = () => { if (timer) clearInterval(timer); timer = undefined; play.setAttribute('aria-pressed', 'false'); play.textContent = '▶ play'; };
+    const stop = () => { if (timer) clearInterval(timer); timer = undefined; play.setAttribute('aria-pressed', 'false'); play.textContent = 'play'; };
     const go = (d: number) => { idx += d; render(); };
 
     fig.querySelector('[data-prev]')!.addEventListener('click', () => { stop(); go(-1); });
-    fig.querySelector('[data-next]')!.addEventListener('click', () => { stop(); go(1); });
+    fig.querySelector('[data-next]')!.addEventListener('click', () => { stop(); if (idx >= visibleSteps().length - 1) { idx = 0; render(); } else go(1); });
     range.addEventListener('input', () => { stop(); idx = Number(range.value) - 1; render(); });
     play.addEventListener('click', () => {
       if (timer) return stop();
       if (idx >= visibleSteps().length - 1) { idx = 0; render(); }
       play.setAttribute('aria-pressed', 'true');
-      play.textContent = '❚❚ pause';
+      play.textContent = 'pause';
       timer = window.setInterval(() => {
         if (idx >= visibleSteps().length - 1) return stop();
         go(1);

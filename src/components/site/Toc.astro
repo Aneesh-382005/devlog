@@ -27,7 +27,7 @@ const { items, variant } = Astro.props;
       </nav>
     ) : (
       <details class="toc toc-inline">
-        <summary class="label">contents · {items.length}</summary>
+        <summary class="label">contents ({items.length})</summary>
         <ol>
           {items.map((it) => (
             <li class={`k-${it.kind}`}>
@@ -97,7 +97,7 @@ const { items, variant } = Astro.props;
   .toc-inline { margin-bottom: 1.6rem; }
   .toc-inline summary { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0; cursor: pointer; list-style: none; color: var(--ink-2); }
   .toc-inline summary::-webkit-details-marker { display: none; }
-  .toc-inline summary::before { content: '▸'; color: var(--accent); transition: transform var(--dur) var(--ease-out); }
+  .toc-inline summary::before { content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.15em; border: solid var(--accent); border-width: 0 1.5px 1.5px 0; rotate: -45deg; vertical-align: 0.12em; transition: transform var(--dur) var(--ease-out); }
   .toc-inline[open] summary::before { transform: rotate(90deg); }
   .toc-inline summary:hover { color: var(--accent); }
   .toc-inline ol { padding: 0.3rem 0 0.4rem; border-left: 1px dashed var(--edge); margin-left: 0.3rem; }

@@ -69,7 +69,7 @@ const aria = `${title ?? 'Timeline'}. ${layers.map((l) => `${l.label}: ${l.segme
       <input class="scrub" type="range" min="0" max={max} step={step} value={initial} data-range aria-label={axisLabel} />
     </label>
   </div>
-  <p class="readout scrub-count" data-count aria-live="polite">– {counterLabel}</p>
+  <p class="readout scrub-count" data-count aria-live="polite">0 {counterLabel}</p>
   <div class="scrub-box">
     {layouts.map((L) => {
       const narrow = L.id === 'narrow';

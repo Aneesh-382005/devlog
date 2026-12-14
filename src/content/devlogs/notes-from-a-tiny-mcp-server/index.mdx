@@ -40,13 +40,13 @@ But MCP clients don't send that GET to read a page. Tool calls are POST requests
 The MCP spec gives the server two ways to answer that GET. It can open the stream, or it can reply <Term t="405">405 Method Not Allowed</Term>, which means there's no stream here. A `200` with JSON was neither. My guess is the client took it as a stream that opened and closed right away, so it reconnected, again and again.
 
 <Replay
-  hint="Press before to replay the bug, then after to see the fix."
-  title="Replay the bug"
+  handoff
+  title="Four GETs a second"
   caption="The counter is every GET the client sends."
   counterLabel="GET /mcp sent"
   modes={[
-    { id: 'before', label: 'before · 200 OK', rate: 4, line: `GET ${MCP_URL} - Ok @ {time}`, tone: 'bad', status: 'The client reconnects about four times a second.' },
-    { id: 'after', label: 'after · 405', rate: 0, once: `GET ${MCP_URL} - Ok @ {time}`, tone: 'ok', status: 'The client stops asking. Tool calls still work over POST.' },
+    { id: 'before', action: 'Replay the requests', rate: 4, line: `GET ${MCP_URL} - Ok @ {time}`, tone: 'bad', status: 'The client reconnects about four times a second.' },
+    { id: 'after', action: 'after the 405', rate: 0, once: `GET ${MCP_URL} - Ok @ {time}`, tone: 'ok', status: 'The client stops asking. Tool calls still work over POST.' },
   ]}
 >
   <div slot="before"><Ghost405 mode="before" /></div>
@@ -82,13 +82,13 @@ The server shows live GitHub activity, but it doesn't need to update on the serv
 When a TTL ran out, the server downloaded everything again, even if nothing had changed. So REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub replies <Term t="304">304</Term> with no body, which doesn't count against the rate limit when you use a token. The GraphQL query can't do this since it's a POST.
 
 <Scrubber
-  hint="Drag the slider to change how long it has been since the last call."
+  hint="drag the time"
   title="Time since the last fetch"
   caption="One get_recent_work call, answered at different times after the last one."
   max={50}
   unit="min"
   ticks={[0, 5, 15, 40]}
-  initial={3}
+  initial={20}
   counterLabel="GitHub calls"
   layers={[
     { label: 'Whole answer', sub: 'fresh 15 min, kept 24 h', segments: [
@@ -109,9 +109,8 @@ When a TTL ran out, the server downloaded everything again, even if nothing had 
 
 If KV itself fails, the server treats it as a cache miss and goes to GitHub instead of erroring.
 
-<Probe label="one call, step by step" kind="step-through">
+<Probe label="Step through one request" kind="step-through" primary>
   <Sequence
-    hint="Follow one call step by step. Switch between a cache hit and a miss."
     title="One get_recent_work call, step by step"
     width={720}
     minWidth={560}
@@ -130,7 +129,7 @@ If KV itself fails, the server treats it as a cache miss and goes to GitHub inst
     initialVariant="miss"
     steps={[
       { from: 'client', to: 'worker', label: 'POST tools/call', note: 'The body names the tool to run, in JSON-RPC, the message format MCP uses.' },
-      { from: 'worker', to: 'worker', label: 'CORS check', note: 'The cross-origin check (CORS). Desktop clients aren’t browsers, so it doesn’t apply to them. This page is a browser, so the server allows its origin.' },
+      { from: 'worker', to: 'worker', label: 'CORS check', note: "The cross-origin check (CORS). Desktop clients aren't browsers, so it doesn't apply to them. This page is a browser, so the server allows its origin." },
       { from: 'worker', to: 'tool', label: 'new McpServer()', tone: 'accent', note: 'Each request gets its own McpServer. The tool schemas are built once and shared.' },
       { from: 'tool', to: 'kv', label: 'kv.get(recent_work)', tone: 'accent', note: 'The cached whole answer, fresh for 15 minutes.' },
       { from: 'kv', to: 'tool', label: 'cached JSON (hit)', tone: 'accent', dashed: true, only: 'hit', note: 'Skip straight to the result. If it is older than 15 minutes, a refresh also starts in the background, and that one can get a 304 for the events.' },
@@ -188,8 +187,7 @@ The MCP server is rebuilt on every request, so the tool schemas moved out of the
 
 <Note id="messages" title="Letting people message me (but not spam me)" commit={['4d65ab7', '93f3ed1']} repo={REPO}>
 
-<Term t="send_message" /> lets anyone's assistant email me through <Term t="resend">Resend</Term>. I wanted that, but I didn't want an agent stuck in a loop filling my inbox. So every field has a length limit, everything is <Term t="html-escaped">HTML-escaped</Term> so nobody can put markup in my inbox, and each IP can send 3 messages every 24 hours, tracked in <Term t="kv-store">KV</Term>.
-
+<Term t="send_message" /> lets anyone's assistant email me through <Term t="resend">Resend</Term>. I wanted that, but I didn't want an agent stuck in a loop filling my inbox. So every field has a length limit, everything is <Term t="html-escaped">HTML-escaped</Term> so nobody can put markup in my inbox, and each network gets a small bucket of 3 messages that refills one every 8 hours.
 <RateLimit />
 
 The IP comes from <Term t="cf-connecting-ip" />, a header Cloudflare sets itself. An early version fell back to <Term t="x-forwarded-for" />, which anyone can fake, so that's gone.

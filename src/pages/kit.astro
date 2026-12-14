@@ -45,7 +45,7 @@ import {
         <div slot="after"><Console lines={[['GET /mcp 405', 'ok']]} /></div>
       </BeforeAfter>
 
-      <Replay title="Replay" counterLabel="requests" modes={[{ id: 'a', label: 'fast', rate: 3, line: 'GET / 200', tone: 'bad', status: 'busy' }, { id: 'b', label: 'quiet', rate: 0, once: 'GET / 304', tone: 'ok', status: 'quiet' }]} />
+      <Replay title="Replay" counterLabel="requests" modes={[{ id: 'a', action: 'Replay', rate: 3, line: 'GET / 200', tone: 'bad', status: 'busy' }, { id: 'b', action: 'quiet', rate: 0, once: 'GET / 304', tone: 'ok', status: 'quiet' }]} />
 
       <Sequence title="Sequence" lanes={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B', tone: 'accent' }]} steps={[{ from: 'a', to: 'b', label: 'request', note: 'First.' }, { from: 'b', to: 'b', label: 'think', note: 'Self step.' }, { from: 'b', to: 'a', label: 'reply', dashed: true, note: 'Back.' }]} />
 

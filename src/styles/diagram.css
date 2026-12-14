@@ -139,4 +139,3 @@ input[type='range'].scrub { width: 100%; accent-color: var(--mark); cursor: ew-r
 
 /* one plain line above an interactive figure: what to press or drag */
 .plate-hint { margin: 0 0 0.6rem; font-size: var(--step--1); color: var(--ink-2); }
-.plate-hint::before { content: '→ '; color: var(--accent); font-family: var(--font-mono); }

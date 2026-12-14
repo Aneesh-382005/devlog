@@ -33,7 +33,7 @@ function leaf(v: unknown, o: Required<TreeOptions>): HTMLElement {
       span.textContent = JSON.stringify(v);
       return span;
     }
-    const head = el('span', undefined, JSON.stringify(v.slice(0, o.maxString)).slice(0, -1) + '…"');
+    const head = el('span', undefined, JSON.stringify(v.slice(0, o.maxString)).slice(0, -1) + '..."');
     const more = el('button', 'jt-more', `+${(v.length - o.maxString).toLocaleString('en-US')} chars`);
     more.type = 'button';
     more.addEventListener('click', () => {

@@ -13,16 +13,16 @@ const label = before
   <Diagram bare width={760} height={230} minWidth={560} label={label}>
     <Node x={20} y={50} w={180} h={100} title="MCP client" />
     <Node x={560} y={50} w={180} h={100} title="Worker" tone="accent" />
-    <Wire from={[200, 82]} to={[560, 82]} label="GET /mcp · Accept: text/event-stream" />
+    <Wire from={[200, 82]} to={[560, 82]} label="GET /mcp, Accept: text/event-stream" />
     {before ? (
       <>
-        <Wire from={[560, 120]} to={[200, 120]} dashed tone="bad" label="200 OK · application/json" labelBelow />
+        <Wire from={[560, 120]} to={[200, 120]} dashed tone="bad" label="200 OK, application/json" labelBelow />
         <Wire points={[[70, 150], [70, 200], [150, 200], [150, 150]]} tone="bad" flow />
         <Txt x={166} y={204} kind="mono" tone="bad">likely reconnects, again and again</Txt>
       </>
     ) : (
       <>
-        <Wire from={[560, 120]} to={[200, 120]} dashed tone="ok" label="405 Method Not Allowed · Allow: POST" labelBelow />
+        <Wire from={[560, 120]} to={[200, 120]} dashed tone="ok" label="405 Method Not Allowed, Allow: POST" labelBelow />
         <Txt x={20} y={196} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
         <Txt x={20} y={216} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
       </>

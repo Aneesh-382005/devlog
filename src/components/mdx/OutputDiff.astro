@@ -62,12 +62,12 @@ if (canDiff && pair) {
   if (isText(A)) {
     const t = renderTextDiff(A as string, B as string);
     changesHtml = t.html;
-    summary = `+${t.add} / −${t.del}`;
+    summary = `+${t.add} / -${t.del}`;
   } else {
     const tree = jdiff(A, B, p.matchBy);
     const s = stats(tree);
     changesHtml = renderJson(tree, { mode: 'diff', openDepth, maxString });
-    summary = [s.add && `+${s.add} added`, s.del && `−${s.del} removed`, s.chg && `~${s.chg} changed`].filter(Boolean).join(' · ') || 'no changes';
+    summary = [s.add && `+${s.add} added`, s.del && `-${s.del} removed`, s.chg && `~${s.chg} changed`].filter(Boolean).join(', ') || 'no changes';
   }
 }
 const sizes = panes.map((x) => fmtBytes(bytes(x.data)));
@@ -106,9 +106,9 @@ const commitHref = (c?: string) => (c && p.repo ? `${p.repo}/commit/${c}` : unde
     {canDiff && (
       <section class="od-v" id={`${id}-v-changes`} role="tabpanel" aria-labelledby={`${id}-t-changes`} data-view="changes">
         <header class="od-vh">
-          <strong>{panes[pair![0]].label} → {panes[pair![1]].label}</strong>
+          <strong>{panes[pair![0]].label} to {panes[pair![1]].label}</strong>
           <span class="od-legend"><ins>added</ins> <del>removed</del> <span class="od-chg">changed</span></span>
-          <span class="od-size">{sizes[pair![0]]} → {sizes[pair![1]]}</span>
+          <span class="od-size">{sizes[pair![0]]} to {sizes[pair![1]]}</span>
         </header>
         <div class="od-scroll" tabindex="0" aria-label="What changed"><Fragment set:html={changesHtml} /></div>
       </section>
@@ -176,7 +176,7 @@ const commitHref = (c?: string) => (c && p.repo ? `${p.repo}/commit/${c}` : unde
   }
   .od-tab[aria-selected='true'] { background: var(--surface); color: var(--ink); border-bottom-color: var(--surface); }
   .od-tab:hover { color: var(--ink); }
-  .od-tab-chg .od-tl::before { content: '± '; color: var(--ok); }
+  .od-tab-chg .od-tl::before { content: '~ '; color: var(--ok); }
   .od-tl { font-weight: 700; font-size: var(--step--1); }
   .od-ts { font-family: var(--font-mono); font-size: 0.66rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @container (max-width: 34rem) { .od-tab-split { display: none; } }
@@ -216,12 +216,12 @@ const commitHref = (c?: string) => (c && p.repo ? `${p.repo}/commit/${c}` : unde
   .jv-text .tl.s-add { background: var(--ok-soft); }
   .jv-text .tl.s-del { background: var(--bad-soft); text-decoration: line-through; text-decoration-color: var(--bad); }
   .jv-text .tl.s-add::before { content: '+'; position: absolute; left: 0.2em; color: var(--ok); }
-  .jv-text .tl.s-del::before { content: '−'; position: absolute; left: 0.2em; color: var(--bad); }
+  .jv-text .tl.s-del::before { content: '-'; position: absolute; left: 0.2em; color: var(--bad); }
   .jv details > summary { list-style: none; cursor: pointer; }
   .jv details > summary::-webkit-details-marker { display: none; }
   .jv-r, .jv-c > summary { position: relative; padding-left: 1.3em; }
-  .jv-c > summary::before { content: '▸'; position: absolute; left: 0.15em; color: var(--ink-3); font-size: 0.9em; }
-  .jv-c[open] > summary::before { content: '▾'; }
+  .jv-c > summary::before { content: '+'; position: absolute; left: 0.15em; color: var(--ink-3); font-size: 0.9em; }
+  .jv-c[open] > summary::before { content: '-'; }
   .jv-c[open] > summary .jv-ell { display: none; }
   .jv-c:not([open]) > summary .jv-ell { color: var(--ink-3); }
   .jv-kids { margin-left: 0.55em; padding-left: 0.6em; border-left: 1px dotted var(--rule-strong); }
@@ -235,7 +235,7 @@ const commitHref = (c?: string) => (c && p.repo ? `${p.repo}/commit/${c}` : unde
   .jv-long > summary { display: inline; }
   .jv-long[open] > summary .jv-s { display: none; }
   .jv-more { font-size: 0.9em; color: var(--ink-2); border: 1px solid var(--rule-strong); padding: 0 0.3em; white-space: nowrap; }
-  .jv-long[open] > summary .jv-more::after { content: ' · fold'; }
+  .jv-long[open] > summary .jv-more::after { content: ', fold'; }
   .jv-fold > summary { padding-left: 1.3em; color: var(--ink-3); font-style: italic; }
   .jv-fold[open] > summary { display: none; }
 
@@ -244,7 +244,7 @@ const commitHref = (c?: string) => (c && p.repo ? `${p.repo}/commit/${c}` : unde
   .jv .s-del .jv-k { text-decoration: line-through; }
   .jv .s-chg { background: var(--wire-soft); }
   .jv .jv-r.s-add::after, .jv .jv-c.s-add > summary::after { content: '+'; position: absolute; left: 0.1em; top: 0; color: var(--ok); font-weight: 700; }
-  .jv .jv-r.s-del::after, .jv .jv-c.s-del > summary::after { content: '−'; position: absolute; left: 0.1em; top: 0; color: var(--bad); font-weight: 700; }
+  .jv .jv-r.s-del::after, .jv .jv-c.s-del > summary::after { content: '-'; position: absolute; left: 0.1em; top: 0; color: var(--bad); font-weight: 700; }
   .jv .jv-c.s-add > summary::before, .jv .jv-c.s-del > summary::before { left: 0.75em; }
   .jv .jv-c.s-add .s-add, .jv .jv-c.s-del .s-del { background: transparent; }
   .jv .jv-c.s-add .s-add::after, .jv .jv-c.s-del .s-del::after,

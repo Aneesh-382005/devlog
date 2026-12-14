@@ -31,8 +31,8 @@ const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astr
     <slot />
   </div>
   <footer class="note-foot">
-    {commits.map((c) => (repo ? <a href={`${repo}/commit/${c}`}>commit {c} ↗</a> : <span>commit {c}</span>))}
-    {dd && <a href={dd} title="Opens a pre-filled GitHub issue">ask for the long version on GitHub ↗</a>}
+    {commits.map((c) => (repo ? <a href={`${repo}/commit/${c}`}>commit {c}</a> : <span>commit {c}</span>))}
+    {dd && <a href={dd} title="Opens a pre-filled GitHub issue">ask for the long version on GitHub</a>}
   </footer>
 </section>
 

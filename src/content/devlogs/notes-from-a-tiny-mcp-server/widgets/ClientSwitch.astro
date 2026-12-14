@@ -18,21 +18,17 @@ const summarize = (o: Record<string, any>) => {
   const langs = o.languages ? Object.keys(o.languages).join(', ') : '';
   return `${keys.length} fields, ${readme}, ${tree}, languages ${langs}`;
 };
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s);
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '...' : s);
 const view = { content: clip(nowText, 400), structured: summarize(structured), readmeStart: clip(structured.readme?.text ?? '', 160) };
 ---
 
 <Plate
   title="Which field does the model read?"
   caption="Claude and ChatGPT behave the way they did when I tested them. Claude read only structuredContent, and ChatGPT seemed to read both. The output shown is from Nov 8."
-  hint="Pick a client to see which field reaches the model."
   class="cs" data-cs
 >
   <div class="ctl-row">
-    <div class="seg" role="group" aria-label="Client">
-      <button type="button" data-client="claude" aria-pressed="true">Claude</button>
-      <button type="button" data-client="chatgpt" aria-pressed="false">ChatGPT</button>
-    </div>
+    <button type="button" class="go" data-flip>Read it like ChatGPT</button>
   </div>
   <div class="cs-fields">
     <section class="cs-field" data-field="content">
@@ -53,16 +49,20 @@ const view = { content: clip(nowText, 400), structured: summarize(structured), r
     let client = 'claude';
     const reads: Record<string, string[]> = { claude: ['structured'], chatgpt: ['content', 'structured'] };
     const verdicts: Record<string, string> = {
-      claude: 'Sees the full object.',
-      chatgpt: 'Sees the same object twice, once as text and once as JSON.',
+      claude: 'Claude sees the full object.',
+      chatgpt: 'ChatGPT sees the same object twice, once as text and once as JSON.',
     };
+    const other: Record<string, string> = { claude: 'chatgpt', chatgpt: 'claude' };
+    const name: Record<string, string> = { claude: 'Claude', chatgpt: 'ChatGPT' };
+    const flip = fig.querySelector<HTMLButtonElement>('[data-flip]')!;
     const render = () => {
       fig.querySelectorAll<HTMLElement>('[data-field]').forEach((f) => f.classList.toggle('read', reads[client].includes(f.dataset.field!)));
       fig.querySelector('[data-verdict]')!.textContent = verdicts[client];
+      fig.dataset.client = client;
+      // The page reads it as one client; the button offers the other.
+      flip.textContent = `Read it like ${name[other[client]]}`;
     };
-    fig.querySelectorAll<HTMLButtonElement>('[data-client]').forEach((b) => b.addEventListener('click', () => {
-      client = b.dataset.client!; fig.querySelectorAll('[data-client]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
-    }));
+    flip.addEventListener('click', () => { client = other[client]; render(); });
     render();
   });
 </script>
@@ -78,6 +78,5 @@ const view = { content: clip(nowText, 400), structured: summarize(structured), r
   .cs-field pre { margin: 0; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 11rem; overflow: auto; color: var(--ink-2); }
   .cs-field p { margin: 0 0 0.4rem; font-size: 0.78rem; }
   .cs-verdict { margin: 0.7rem 0 0; font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); min-height: 1.5em; }
-  .cs-verdict::before { content: '→ '; color: var(--ink-3); }
   @media (max-width: 640px) { .cs-fields { grid-template-columns: 1fr; } }
 </style>

@@ -8,14 +8,14 @@ const kvRace = [
   ['A', 'reads the count from KV', 'count 2'],
   ['B', 'reads the count from KV, before A has written', 'count 2'],
   ['A', '2 is under 3, so it writes count 3', 'count 3'],
-  ['B', '2 is under 3, so it writes count 3 over A’s write', 'count 3'],
-  ['A', 'sends', '✉ sent'],
-  ['B', 'sends too', '✉ sent'],
+  ['B', "2 is under 3, so it writes count 3 over A's write", 'count 3'],
+  ['A', 'sends', 'sent'],
+  ['B', 'sends too', 'sent'],
 ];
 const doRace = [
   ['A', 'reaches the object first and reads the bucket', '1 left'],
-  ['B', 'waits its turn, since the object finishes A’s read and write before it looks at B', 'waiting'],
-  ['A', 'takes the last token and sends', '✉ sent'],
+  ['B', "waits its turn, since the object finishes A's read and write before it looks at B", 'waiting'],
+  ['A', 'takes the last token and sends', 'sent'],
   ['B', 'reads the bucket and finds it empty', '0 left'],
   ['B', 'is refused until a token refills', 'refused'],
 ];
@@ -33,18 +33,18 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
   </div>
 
   <div class="rl-pane" id="rl-pane-send" role="tabpanel" aria-labelledby="rl-tab-send" data-pane="send">
-    <p class="plate-hint">Press send a few times. The fourth one in a row gets refused.</p>
     <div class="rl-grid">
       <div class="rl-left">
-        <div class="ctl-row">
-          <button type="button" class="ctl" data-send>send a message</button>
-          <button type="button" class="ctl" data-skip>skip ahead 2 h</button>
+        <div class="ctl-row rl-go">
+          <button type="button" class="go" data-send>Send a message</button>
+          <span class="rl-hint">simulated, nothing sent</span>
         </div>
         <div class="rl-meter" aria-hidden="true">
           <span data-slot><i></i></span><span data-slot><i></i></span><span data-slot><i></i></span>
         </div>
         <p class="readout rl-count" data-count></p>
         <p class="readout rl-reset" data-reset></p>
+        <button type="button" class="quiet rl-skip" data-skip>skip ahead 2 h</button>
       </div>
       <div class="rl-right">
         <p class="rl-store-h"><Term t="durable-object" /> storage</p>
@@ -56,7 +56,7 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
   </div>
 
   <div class="rl-pane" id="rl-pane-race" role="tabpanel" aria-labelledby="rl-tab-race" data-pane="race" hidden>
-    <p class="plate-hint">Two messages arrive at the same moment, with one message left. Press next to step through both.</p>
+    <p class="plate-hint">one message left</p>
     <div class="rl-race">
       <section class="rl-col" data-col="kv">
         <h3 class="rl-col-h">before, with KV (3 per IP in a 24 h window)</h3>
@@ -74,7 +74,7 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
       </section>
     </div>
     <div class="ctl-row rl-race-ctl">
-      <button type="button" class="ctl" data-next>next step</button>
+      <button type="button" class="go" data-next>Next step</button>
       <output class="readout rl-step" data-step></output>
     </div>
   </div>
@@ -110,8 +110,11 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
       return h ? `${h} h ${m % 60} min` : `${m} min`;
     };
 
-    let bucket: { tokens: number; updatedAt: number } | null = null;
-    let alarmAt = 0;
+    // What the Durable Object has stored: nothing until the first send.
+    // It opens mid-story: one message was sent from this network an hour ago.
+    const opened = Date.now() - 60 * 60 * 1000;
+    let bucket: { tokens: number; updatedAt: number } | null = { tokens: CAP - 1, updatedAt: opened };
+    let alarmAt = opened + ALARM_MS;
     const expire = () => { if (bucket && now() >= alarmAt) { bucket = null; return true; } return false; };
     const tokensNow = () => (bucket ? Math.min(CAP, bucket.tokens + (now() - bucket.updatedAt) / REFILL_MS) : CAP);
 
@@ -195,7 +198,7 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
         col.querySelector<HTMLElement>('[data-verdict]')!.hidden = step < total;
       });
       q('[data-step]').textContent = step ? `step ${step} of ${total}` : '';
-      nextBtn.textContent = step >= total ? 'start over' : 'next step';
+      nextBtn.textContent = step >= total ? 'Start over' : 'Next step';
     };
     nextBtn.addEventListener('click', () => { step = step >= total ? 0 : step + 1; renderRace(); });
 
@@ -240,6 +243,8 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
 
   .rl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; padding: 0.9rem 1rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
   .rl-left .ctl-row { margin-top: 0; }
+  .rl-hint { font-size: 0.78rem; color: var(--ink-2); }
+  .rl-skip { margin-top: 0.3rem; padding-left: 0; }
   .rl-meter { display: flex; gap: 6px; margin: 0.3rem 0 0.4rem; }
   .rl-meter span { flex: 1; max-width: 4.5rem; height: 14px; border: 1.5px solid var(--accent); border-radius: 2px; overflow: hidden; }
   .rl-meter i { display: block; height: 100%; width: calc(var(--fill, 1) * 100%); background: var(--accent); }

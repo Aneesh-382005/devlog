@@ -94,7 +94,7 @@ function prim(v: unknown, maxString: number): string {
     const full = JSON.stringify(v);
     if (full.length <= maxString) return `<span class="jv-s">${esc(full)}</span>`;
     const head = full.slice(0, maxString);
-    return `<details class="jv-long"><summary><span class="jv-s">${esc(head)}…</span> <span class="jv-more">+${(full.length - maxString).toLocaleString('en-US')} chars</span></summary><span class="jv-s">${esc(full)}</span></details>`;
+    return `<details class="jv-long"><summary><span class="jv-s">${esc(head)}...</span> <span class="jv-more">+${(full.length - maxString).toLocaleString('en-US')} chars</span></summary><span class="jv-s">${esc(full)}</span></details>`;
   }
   if (v === null) return '<span class="jv-null">null</span>';
   if (typeof v === 'number') return `<span class="jv-n">${v}</span>`;
@@ -141,7 +141,7 @@ function renderNode(n: DNode, o: RenderOpts, depth: number, inArr: boolean, last
   for (const run of runs) {
     const quiet = (run as DNode[] & { quiet?: boolean }).quiet;
     const html = run.map((c) => renderNode(c, o, depth + 1, n.kind === 'arr', ++i === kids.length)).join('');
-    inner += quiet && run.length >= 3 ? `<details class="jv-fold"><summary>… ${run.length} unchanged</summary>${html}</details>` : html;
+    inner += quiet && run.length >= 3 ? `<details class="jv-fold"><summary>... ${run.length} unchanged</summary>${html}</details>` : html;
   }
   return (
     `<details class="jv-c${mark}"${isOpen ? ' open' : ''}><summary>${keyHtml(n.key, inArr)}<span class="jv-p">${open}</span>` +

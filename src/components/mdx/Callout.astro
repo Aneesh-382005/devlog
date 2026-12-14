@@ -5,7 +5,7 @@
  */
 interface Props { type?: 'note' | 'tip' | 'warn' | 'bug'; title?: string }
 const { type = 'note', title } = Astro.props;
-const defaults = { note: 'Note', tip: 'Fun fact', warn: 'Careful', bug: 'Bug' } as const;
+const defaults = { note: 'Note', tip: 'Fun fact', warn: 'Careful', bug: 'Problem' } as const;
 ---
 
 <aside class={`callout c-${type}`} role="note">

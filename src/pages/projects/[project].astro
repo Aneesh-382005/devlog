@@ -19,7 +19,7 @@ const p = projectInfo(key);
     <h1><span class="prompt" aria-hidden="true">$ </span>ls {p.name}/</h1>
     {p.blurb && <p class="blurb"># {p.blurb}</p>}
     <p class="links">
-      {p.repo && <a href={p.repo}>source ↗</a>}
+      {p.repo && <a href={p.repo}>source</a>}
       {p.url && <code>{p.url}</code>}
     </p>
     <EntryList items={items} />

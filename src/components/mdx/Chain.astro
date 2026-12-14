@@ -1,6 +1,6 @@
 ---
 /**
- * A clickable chain of linked records (issue → PR → follow-up ...).
+ * A clickable chain of linked records (issue, PR, follow-up ...).
  * Click or focus a block to see its details and the labels that connect it.
  *   <Chain title="..." items={[
  *     { id: 'i1', col: 0, row: 0, kind: 'issue', ref: '#4975', title: '...', label: 'origin: self_raised', detail: '...', href: '...' },
@@ -21,7 +21,7 @@ const rows = Math.max(...items.map((i) => i.row)) + 1;
 const W = PAD * 2 + cols * BW + (cols - 1) * GX;
 const H = PAD * 2 + rows * BH + (rows - 1) * GY;
 const pos = new Map(items.map((i) => [i.id, { x: PAD + i.col * (BW + GX), y: PAD + i.row * (BH + GY) }]));
-const clip = (s: string, n = 34) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const clip = (s: string, n = 34) => (s.length > n ? s.slice(0, n - 1) + '...' : s);
 const wires = links.map((l) => {
   const a = pos.get(l.from)!, b = pos.get(l.to)!;
   let pts: Pt[];
@@ -69,7 +69,7 @@ const wires = links.map((l) => {
         <p><span class={`tag ${it.kind === 'pr' ? 't-fixed' : 't-cause'}`}>{it.kind}</span> <strong>{it.ref}</strong> {it.title}</p>
         {it.label && <p class="readout">{it.label}</p>}
         {it.detail && <p>{it.detail}</p>}
-        {it.href && <p><a href={it.href}>open on GitHub ↗</a></p>}
+        {it.href && <p><a href={it.href}>open on GitHub</a></p>}
       </div>
     ))}
     <p class="chain-hint label" data-hint>click a block</p>

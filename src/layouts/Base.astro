@@ -30,7 +30,7 @@ const {
   noindex = false,
 } = Astro.props;
 
-const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
+const fullTitle = title ? `${title} | ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(image, Astro.site).href;
 const home = new URL('/', Astro.site).href;

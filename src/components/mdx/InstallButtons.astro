@@ -15,15 +15,15 @@ const dev = import.meta.env.DEV;
 
 <div class="install" data-install data-url={url}>
   <div class="install-row" role="group" aria-label="Add this MCP server to a client">
-    <a class="btn" href={claudeHref} target="_blank" rel="noopener" data-copy-also>add to claude ↗</a>
+    <a class="btn" href={claudeHref} target="_blank" rel="noopener" data-copy-also>add to claude</a>
     <button type="button" class="btn" data-guide aria-expanded="false" aria-controls="guide-chatgpt">add to chatgpt</button>
     <a class="btn" href={cursorHref}>add to cursor</a>
-    {deployUrl && <a class="btn" href={deployUrl} target="_blank" rel="noopener">deploy your own ↗</a>}
+    {deployUrl && <a class="btn" href={deployUrl} target="_blank" rel="noopener">deploy your own</a>}
     <button type="button" class="btn btn-quiet" data-copy>copy url</button>
     <output class="readout install-out" data-copied aria-live="polite"></output>
   </div>
   <ol class="install-guide" id="guide-chatgpt" hidden>
-    <li>The URL is copied. Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT’s Plugins page ↗</a>, then choose Add and then Add custom MCP server.</li>
+    <li>The URL is copied. Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT's Plugins page</a>, then choose Add and then Add custom MCP server.</li>
     <li>Pick Server URL, paste it, and set authentication to none.</li>
     <li>In a chat, click + and pick {name}.</li>
   </ol>

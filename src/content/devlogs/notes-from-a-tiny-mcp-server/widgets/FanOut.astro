@@ -7,7 +7,7 @@ const MAX = 6;
 <Plate
   title="Without a token vs with one"
   caption="REST needs one call per org, and the org calls can't start until the org list comes back. The GraphQL query asks for all of it at once."
-  hint="Switch between no token and with a token, and drag to change how many orgs."
+  hint="drag to add orgs"
   class="fan" data-fan
 >
   <div class="ctl-row">
@@ -28,7 +28,7 @@ const MAX = 6;
         <output class="readout" data-total>6</output>
         <span class="label" data-formula>requests (4 + 2)</span>
       </div>
-      <p class="fan-budget readout" data-budget>60/hour without a token → about 12 uncached calls an hour</p>
+      <p class="fan-budget readout" data-budget>60/hour without a token, so about 12 uncached calls an hour</p>
     </div>
     <ol class="fan-calls" data-calls>
       <li class="w1 anon"><span class="verb">GET</span> /users/:u/repos</li>
@@ -40,9 +40,9 @@ const MAX = 6;
       <li class="w1 anon"><span class="verb">GET</span> /search/issues?q=type:pr</li>
       <li class="w1 token gql">
         <span class="verb">POST</span> /graphql
-        <span class="gql-q">user.repositories · user.organizations → repositories · search(type:pr) → closingIssues → comments</span>
+        <span class="gql-q">user.repositories, user.organizations.repositories, search(type:pr).closingIssues.comments</span>
       </li>
-      <li class="w1 token"><span class="verb">GET</span> /users/:u/events <span class="dep">ETag · at the same time as the query</span></li>
+      <li class="w1 token"><span class="verb">GET</span> /users/:u/events <span class="dep">ETag, at the same time as the query</span></li>
     </ol>
   </div>
 </Plate>
@@ -69,13 +69,13 @@ const MAX = 6;
       formula.textContent = auth === 'anon' ? `requests (4 + ${k})` : 'requests (no matter how many orgs)';
       budget.textContent = auth === 'anon'
         // The PR search counts against GitHub's separate search limit, so the 60/hour core limit sees req - 1 calls.
-        ? `60/hour without a token → about ${Math.floor(60 / (req - 1))} uncached calls an hour`
-        : 'with a token → GitHub’s limit stops mattering at this traffic';
+        ? `60/hour without a token, so about ${Math.floor(60 / (req - 1))} uncached calls an hour`
+        : 'with a token, GitHub\'s limit stops mattering at this traffic';
       n.disabled = false;
       if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        calls.classList.remove('go');
+        calls.classList.remove('anim');
         void calls.offsetWidth;
-        calls.classList.add('go');
+        calls.classList.add('anim');
       }
     };
     fig.querySelectorAll<HTMLButtonElement>('[data-auth]').forEach((b) => b.addEventListener('click', () => {
@@ -107,8 +107,8 @@ const MAX = 6;
   .verb { color: var(--wire); font-weight: 700; margin-right: 0.4rem; }
   .dep { color: var(--ink-3); font-size: 0.72rem; margin-left: 0.4rem; }
   .gql-q { display: block; margin-top: 0.3rem; color: var(--ink-2); font-size: 0.74rem; }
-  .fan-calls.go li:not([hidden]) { animation: fan-in 260ms var(--ease-out) both; }
-  .fan-calls.go li.w2 { animation-delay: 220ms !important; }
+  .fan-calls.anim li:not([hidden]) { animation: fan-in 260ms var(--ease-out) both; }
+  .fan-calls.anim li.w2 { animation-delay: 220ms !important; }
   @keyframes fan-in { from { opacity: 0; transform: translateX(-8px); } }
   @media (max-width: 640px) {
     .fan-board { grid-template-columns: 1fr; gap: 1rem; }

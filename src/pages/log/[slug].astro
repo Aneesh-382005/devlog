@@ -46,7 +46,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
         <p class="meta">
           <time datetime={d.date.toISOString()}>{d.date.toISOString().slice(0, 10)}</time>
           <span>{minutes} min read</span>
-          {d.repo && <a href={d.repo}>source ↗</a>}
+          {d.repo && <a href={d.repo}>source</a>}
           {d.draft && <span class="tag t-bug">draft</span>}
         </p>
         {d.hook && <p class="hook">{d.hook}</p>}
@@ -74,6 +74,20 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
       )}
     </article>
   </div>
+  <script>
+    // One ~1 s glow on the first widget's primary button, the first time it
+    // scrolls fully into view. Once per page load; never with reduced motion.
+    const first = document.querySelector<HTMLElement>('.post-body .go');
+    if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        first.classList.add('glow');
+        first.addEventListener('animationend', () => first.classList.remove('glow'), { once: true });
+      }, { threshold: 1 });
+      io.observe(first);
+    }
+  </script>
 </Base>
 
 <style>

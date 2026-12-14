@@ -81,8 +81,8 @@ export function explain(err: unknown): string {
   if (err instanceof HttpError) return `The server answered ${err.status}, so this is a saved response.`;
   if (err instanceof DOMException && err.name === 'AbortError') return 'The server took more than 10 seconds, so this is a saved response.';
   // fetch() gives no detail for CORS or network failures, on purpose.
-  if (err instanceof TypeError) return 'Your browser couldn’t reach the server from this page. It only takes browser calls from its own site for now, so this is a saved response.';
-  return 'The live call didn’t work, so this is a saved response.';
+  if (err instanceof TypeError) return 'Your browser couldn\'t reach the server from this page. It only takes browser calls from its own site for now, so this is a saved response.';
+  return 'The live call didn\'t work, so this is a saved response.';
 }
 
 export async function loadSnapshot(path: string, reason: string): Promise<RunOutcome> {
