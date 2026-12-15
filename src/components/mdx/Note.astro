@@ -14,9 +14,11 @@ interface Props {
   repo?: string;
   /** false hides the "ask for the long version" link */
   deepDive?: boolean;
+  /** The tech this note is about, shown as one quiet mono line under the title, e.g. "HTTP 405" */
+  tech?: string;
 }
 
-const { id, title, commit, repo, deepDive = true } = Astro.props;
+const { id, title, commit, repo, deepDive = true, tech } = Astro.props;
 const commits = commit ? (Array.isArray(commit) ? commit : [commit]) : [];
 const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astro.url.pathname, anchor: id }) : null;
 ---
@@ -27,6 +29,7 @@ const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astr
     <span class="note-title">{title}</span>
     <a class="note-anchor" href={`#${id}`} aria-hidden="true" tabindex="-1">#</a>
   </h2>
+  {tech && <p class="note-tech">{tech}</p>}
   <div class="note-body">
     <slot />
   </div>
@@ -51,6 +54,8 @@ const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astr
     letter-spacing: -0.01em;
   }
   .note-cmd { display: block; font-size: 0.62em; font-weight: 500; color: var(--ink-2); margin-bottom: 0.3rem; }
+  .note-h:has(+ .note-tech) { margin-bottom: 0.35rem; }
+  .note-tech { margin: 0 0 1.3rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-3); letter-spacing: 0.01em; }
   .note-no::before { content: counter(note, decimal-leading-zero); color: var(--accent); }
   .note-body > :global(:first-child) { margin-top: 0; }
   .note-foot {

@@ -118,7 +118,6 @@ a:hover { text-decoration-thickness: 2px; }
 .quiet:hover { color: var(--accent); text-decoration-color: currentColor; }
 .quiet[aria-pressed='true'] { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); }
 .quiet:disabled { opacity: 0.45; cursor: default; }
-@media (max-width: 600px) { .plate .go, .rt .go, .handoff .go { width: 100%; } }
 /* one ~1 s glow the first time the first widget's button scrolls into view */
 @media (prefers-reduced-motion: no-preference) {
   .go.glow { animation: go-glow 1s var(--ease-out) 1; }
