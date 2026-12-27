@@ -19,11 +19,11 @@ import SoFar from './widgets/SoFar.astro';
 
 export const REPO = 'https://github.com/Aneesh-382005/folio.mcp';
 
-folio.mcp is a tiny MCP server. MCP (Model Context Protocol) is an open standard that lets clients call outside tools, so any <Term t="mcp-client">MCP client</Term>, like Claude, Cursor, ChatGPT or this page, can use folio.mcp's four tools: my profile links, my recent public repos and PRs, details on a specific repo, and a way to send me a message.
+folio.mcp is a tiny MCP server. MCP (Model Context Protocol) is an open standard that lets clients call outside tools, so any <Term t="mcp-client">MCP client</Term>, like Claude, Cursor, ChatGPT or this page, can use folio.mcp. It has four tools: my profile links, my recent public repos and PRs, details on a specific repo, and a way to send me a message.
 
 Ask your assistant "what has Aneesh been working on?" and it calls the server, which calls GitHub. The tools were designed around questions like that, the kind a recruiter might ask. (I doubt many recruiters are adding an MCP connector just to ask about me. If you're one of them: hi.)
 
-The server runs on the <Term t="worker">Cloudflare Workers</Term> free plan: 100,000 requests a day and 10 ms of <Term t="cpu-time">CPU time</Term> per request. So once the core tools worked, the goal was making it faster and lighter. But I also hit a lot of incidents along the way, and each one turned out to be a small system design lesson.
+The server runs on the <Term t="worker">Cloudflare Workers</Term> free plan: 100,000 requests a day and 10 ms of <Term t="cpu-time">CPU time</Term> per request. Once the core tools worked, the goal was making it faster and lighter. But I also hit a lot of incidents along the way, and each one turned out to be a small system design lesson.
 
 <Note id="four-requests" title="Four requests a second" tech="HTTP 405" strip="###########o..../###########...../###########...../###########....." commit="3bf29f5" repo={REPO}>
 
@@ -79,7 +79,7 @@ The cause was [`642518f`](https://github.com/Aneesh-382005/folio.mcp/commit/6425
 
 The server shows live GitHub activity, but it doesn't need real-time updates, and GitHub limits its API to 60 requests an hour without a <Term t="github-token">GitHub token</Term> and 5,000 with one. So results are cached in <Term t="kv">KV</Term> with a <Term t="ttl">TTL</Term>. Once a result is stale, the server still answers from KV and <Term t="swr">refreshes it in the background</Term>.
 
-When a TTL ran out, the server downloaded everything again, even if nothing had changed. So REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub responds with a <Term t="304">304</Term> and no body, which doesn't count against the rate limit when you use a token.
+When a TTL ran out, the server downloaded everything again, even if nothing had changed. REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub responds with a <Term t="304">304</Term> and no body, which doesn't count against the rate limit when you use a token.
 
 <Scrubber
   hint="drag the time"

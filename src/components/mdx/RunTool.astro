@@ -152,12 +152,11 @@ try {
       statusEl.className = `rt-status ${cls}`;
       statusEl.textContent = parts.join(', ');
     };
-    const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
     const render = (r: RunOutcome) => {
       current = r;
       // A saved response shows its capture date, not the timing it had back then.
-      const parts = r.source === 'snapshot' ? [`saved ${shortDay(r.at)}`, fmtBytes(r.bytes)] : [String(r.status), `${r.ms} ms`];
+      const parts = r.source === 'snapshot' ? [`saved ${longDay(r.at).split(',')[0]}`, fmtBytes(r.bytes)] : [String(r.status), `${r.ms} ms`];
       status(parts, r.source === 'live' ? 'ok' : 'saved');
       const rows = summarize(tool, r.result.structuredContent);
       if (box.dataset.checkSame) {

@@ -28,43 +28,40 @@
       last.style.width = `${rows === MAX_ROWS ? 0 : (n % cols) * CELL}px`;
       num.textContent = n.toLocaleString('en-US');
     };
-    const reserve = (n: number) => {
-      draw(n);
+    // Hold room for the next 40 s of squares, so the text below doesn't move while it counts.
+    const reserve = () => {
       el.style.minHeight = '';
+      draw(now() + 160);
       el.style.minHeight = `${el.offsetHeight}px`;
+      draw(now());
     };
+    reserve();
 
-    let total = now();
-    reserve(total);
-    let done = false;
-    const near = new IntersectionObserver((es) => {
-      if (!es.some((e) => e.isIntersecting)) return;
-      near.disconnect();
-      total = now();
-      reserve(total);
-    }, { rootMargin: '0px 0px 400px 0px' });
-    near.observe(el);
-
-    const seen = new IntersectionObserver((es) => {
-      if (done || !es.some((e) => e.isIntersecting)) return;
-      done = true;
-      seen.disconnect();
-      if (still) return;
-      const t0 = performance.now();
-      const step = (t: number) => {
-        const k = Math.min(1, Math.max(0, (t - t0) / 1400));
-        draw(Math.max(1, Math.round(total * k)));
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }, { threshold: 0.6 });
-    seen.observe(el);
+    let visible = false, looping = false, t0 = 0, shown = -1;
+    const loop = (t: number) => {
+      if (!visible) { looping = false; return; }
+      const k = still ? 1 : Math.min(1, Math.max(0, (t - t0) / 1400));
+      const n = Math.max(1, Math.round(now() * k));
+      if (n !== shown) draw((shown = n));
+      requestAnimationFrame(loop);
+    };
+    // Make room while it's still below the screen, so nothing jumps.
+    new IntersectionObserver((es) => { if (es.at(-1)!.isIntersecting) reserve(); }, { rootMargin: '0px 0px 400px 0px' }).observe(el);
+    let swept = false;
+    new IntersectionObserver((es) => {
+      visible = es.at(-1)!.isIntersecting;
+      if (!visible || looping) return;
+      looping = true;
+      t0 = swept ? -Infinity : performance.now(); // sweep up only the first time
+      swept = true;
+      requestAnimationFrame(loop);
+    }, { threshold: 0.2 }).observe(el);
 
     let width = el.clientWidth;
     addEventListener('resize', () => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
-      reserve(total);
+      reserve();
     });
   });
 </script>

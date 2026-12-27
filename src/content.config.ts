@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+/** One folder per devlog. Only its index.mdx is an entry; the rest are local assets. */
 const devlogs = defineCollection({
   loader: glob({
     base: './src/content/devlogs',

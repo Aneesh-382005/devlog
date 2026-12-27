@@ -1,5 +1,6 @@
 // Site-wide settings. Plain .mjs so astro.config.mjs can import it too.
 
+/** Every URL derives from this. Changing it also means changing the route in wrangler.jsonc. */
 export const BASE_DOMAIN = 'aneeshgrover.me';
 /** Public URL of the deployed devlog. Canonical URLs, RSS, JSON feed, sitemap, robots.txt. */
 export const SITE_URL = `https://devlog.${BASE_DOMAIN}`;
@@ -23,10 +24,16 @@ export const SITE = {
   locale: 'en',
 };
 
+/** The name of a file in src/styles/skins/. */
 export const SKIN = {
   default: 'terminal',
 };
 
+/**
+ * deepDive: the "ask for the long version" link under every note.
+ * discuss: per repo, for the reply links and giscus. Turn on once Discussions and the
+ * giscus app are set up (IDs from https://giscus.app). Posts pick a repo with `discuss:`.
+ */
 export const FEEDBACK = {
   deepDive: {
     enabled: true,

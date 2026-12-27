@@ -75,12 +75,11 @@ for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.s
     // Nothing runs until a version is picked. Pauses offscreen and in background tabs.
     let mode = modes.find((m) => m.id === fig.dataset.mode) ?? modes[0];
     let count = 0, running = false, visible = false, last = 0, acc = 0, idleAcc = 0;
-    const stamp = (text: string) => text.replace('{time}', new Date().toLocaleString('en-US'));
 
     const push = (text: string, cls = '') => {
       const line = document.createElement('span');
       line.className = `rp-line ${cls}`;
-      line.textContent = stamp(text);
+      line.textContent = text.replace('{time}', new Date().toLocaleString('en-US'));
       tail.append(line);
       while (tail.children.length > 6) tail.firstElementChild?.remove();
     };

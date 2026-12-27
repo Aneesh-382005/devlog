@@ -9,14 +9,13 @@ export async function getDevlogs(): Promise<Devlog[]> {
   return all.sort((a, b) => a.data.date.getTime() - b.data.date.getTime() || a.id.localeCompare(b.id));
 }
 
+/** Newest first, numbered from the first post. */
 export async function getNumberedDevlogs() {
   const posts = await getDevlogs();
   return posts.map((post, i) => ({ post, number: i + 1 })).reverse();
 }
 
 export const postUrl = (id: string) => `/log/${id}/`;
-
-export const logNo = (n: number) => `#${String(n).padStart(3, '0')}`;
 
 export function formatDate(d: Date, style: 'iso' | 'long' = 'iso'): string {
   if (style === 'iso') return d.toISOString().slice(0, 10);
@@ -44,6 +43,7 @@ function tagEnd(s: string, i: number): number {
   return s.length;
 }
 
+/** MDX body to plain text, for the JSON feed and reading time. Spells out <Term t="..." />. */
 export function stripMdx(body = ''): string {
   const src = body.replace(/^\s*(import|export)\s.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const token = /^```[\s\S]*?^```|`[^`\n]*`|<\/?[A-Za-z]/gm;
@@ -72,6 +72,7 @@ export const hueClass = (n: number) => `hue-${((n - 1) % 6) + 1}`;
 
 const NOTE_TAG = /<Note\b([^>]*)>/g;
 
+/** Reads <Note> blocks from the MDX source, because render() doesn't list component headings. */
 export function extractNotes(body = ''): NoteRef[] {
   const out: NoteRef[] = [];
   for (const m of stripComments(body).matchAll(NOTE_TAG)) {
