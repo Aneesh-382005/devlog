@@ -11,5 +11,7 @@
     "not_found_handling": "404-page",
     // /log/foo -> /log/foo/ (Astro writes /log/foo/index.html).
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  // Keep in step with SITE_URL in src/site.config.mjs. Wrangler creates the DNS record and certificate.
+  "routes": [{ "pattern": "devlog.aneeshgrover.me", "custom_domain": true }]
 }
