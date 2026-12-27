@@ -8,4 +8,5 @@ dist/
 .DS_Store
 screenshots/
 
+# Local drafts and notes.
 reference/

@@ -24,7 +24,8 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    sitemap({ filter: (page) => !/\/(kit|about)\/?$/.test(new URL(page).pathname) }),
+    // The About page is noindex, so it stays out.
+    sitemap({ filter: (page) => !/\/about\/?$/.test(new URL(page).pathname) }),
   ],
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 });
