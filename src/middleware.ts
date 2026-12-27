@@ -9,6 +9,7 @@ import { SITE_URL } from '@/site.config.mjs';
 const SITE_HOST = new URL(SITE_URL).host;
 const A_TAG = /<a\b[^>]*>/gi;
 const SHORT_CODE = /<code(\s[^>]*)?>([^<]{1,24})<\/code>/g;
+const TERM_END = /(<\/button>)(<span class="term-pop"[\s\S]*?<\/span><\/span>(?:<\/span>)?)([,.:;)]+)/g;
 
 function nowrap(tag: string, attrs = '', text: string): string {
   if (/\bclass="/.test(attrs)) return tag.replace(/\bclass="/, 'class="nb ');
@@ -40,5 +41,5 @@ export const onRequest = defineMiddleware(async (_ctx, next) => {
   const html = await res.text();
   const headers = new Headers(res.headers);
   headers.delete('content-length');
-  return new Response(html.replace(A_TAG, externalize).replace(SHORT_CODE, nowrap), { status: res.status, statusText: res.statusText, headers });
+  return new Response(html.replace(A_TAG, externalize).replace(SHORT_CODE, nowrap).replace(TERM_END, '$1$3$2'), { status: res.status, statusText: res.statusText, headers });
 });

@@ -1,21 +1,23 @@
 ---
 // Plain list of posts. The colored squares are the post's notes, one each.
-import { postUrl, logNo, readingMinutes, extractNotes, type Devlog } from '@/lib/posts';
+import { postUrl, readingMinutes, extractNotes, formatDate, hueClass, type Devlog } from '@/lib/posts';
 interface Props { items: { post: Devlog; number: number }[] }
 const { items } = Astro.props;
 ---
 
 <ol class="entries">
-  {items.map(({ post, number }) => {
-    const n = extractNotes(post.body).length;
+  {items.map(({ post }) => {
+    const notes = extractNotes(post.body);
     return (
       <li>
         <a href={postUrl(post.id)}>
-          <span class="e-no">{logNo(number)}</span>
-          <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
           <span class="e-title">{post.data.title}{post.data.draft && <span class="tag t-bug"> draft</span>}</span>
-          <span class="e-meta">{n ? `${n} notes, ` : ''}{readingMinutes(post.body)} min</span>
-          <span class="e-sum">{post.data.subtitle ?? post.data.summary}</span>
+          <span class="e-sum">{post.data.summary}</span>
+          <span class="e-meta">
+            {notes.length > 0 && <span class="sq" aria-hidden="true">{notes.map((_, i) => <i class={hueClass(i + 1)} />)}</span>}
+            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, 'long')}</time>
+            <span>{readingMinutes(post.body)} min read</span>
+          </span>
         </a>
       </li>
     );
@@ -23,23 +25,13 @@ const { items } = Astro.props;
 </ol>
 
 <style>
-  .entries { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); }
-  .entries li + li { border-top: 1px solid var(--rule); }
-  .entries a {
-    display: grid; grid-template-columns: 3.5rem 6.5rem 1fr auto; gap: 0.15rem 1rem; align-items: baseline;
-    padding: 0.7rem 0.4rem; color: var(--ink); text-decoration: none; border-radius: var(--radius);
-  }
-  .entries a:hover { background: var(--surface); }
-  .entries a:hover .e-title { color: var(--accent); }
-  .e-no, time, .e-meta { color: var(--ink-3); font-size: 0.8rem; }
-  .e-title { font-weight: 600; }
-  .e-sum { grid-column: 3 / -1; color: var(--ink-2); font-size: 0.82rem; }
-  .e-sum::before { content: '# '; color: var(--accent); }
-  @media (max-width: 600px) {
-    .entries a { grid-template-columns: 3rem 1fr; }
-    time { grid-column: 2; grid-row: 2; }
-    .e-title { grid-column: 2; grid-row: 1; }
-    .e-meta { grid-column: 2; }
-    .e-sum { grid-column: 2; }
-  }
+  .entries { list-style: none; margin: 0; padding: 0; }
+  .entries li { border-top: 1px solid var(--rule); }
+  .entries a { display: grid; gap: 0.25rem; padding: 1.1rem 0; color: var(--ink); text-decoration: none; }
+  .e-title { font-family: var(--font-display); font-weight: 650; font-size: var(--step-1); line-height: 1.2; }
+  .entries a:hover .e-title { text-decoration: underline; }
+  .e-sum { color: var(--ink-2); font-size: 1rem; max-width: 65ch; }
+  .e-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; color: var(--ink-2); font-size: var(--step--1); }
+  .sq { display: inline-flex; gap: 3px; }
+  .sq i { width: 11px; height: 11px; background: var(--accent); }
 </style>

@@ -28,8 +28,8 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
   class="rl" data-rl data-race-steps={raceSteps}
 >
   <div class="rl-tabs" role="tablist" aria-label="What to try">
-    <button type="button" role="tab" id="rl-tab-send" aria-controls="rl-pane-send" aria-selected="true" data-tab="send">send messages</button>
-    <button type="button" role="tab" id="rl-tab-race" aria-controls="rl-pane-race" aria-selected="false" tabindex="-1" data-tab="race">two at once</button>
+    <button type="button" role="tab" id="rl-tab-send" aria-controls="rl-pane-send" aria-selected="true" data-tab="send">Send messages</button>
+    <button type="button" role="tab" id="rl-tab-race" aria-controls="rl-pane-race" aria-selected="false" tabindex="-1" data-tab="race">Two at once</button>
   </div>
 
   <div class="rl-pane" id="rl-pane-send" role="tabpanel" aria-labelledby="rl-tab-send" data-pane="send">
@@ -44,7 +44,7 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
         </div>
         <p class="readout rl-count" data-count></p>
         <p class="readout rl-reset" data-reset></p>
-        <button type="button" class="quiet rl-skip" data-skip>skip ahead 2 h</button>
+        <button type="button" class="quiet rl-skip" data-skip>Skip ahead 2 h</button>
       </div>
       <div class="rl-right">
         <p class="rl-store-h"><Term t="durable-object" /> storage</p>
@@ -233,13 +233,12 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
   /* tabs look like tabs: an underline, not a button border */
   .rl-tabs { display: flex; gap: 1.2rem; border-bottom: 1px solid var(--rule); margin-bottom: 0.9rem; }
   .rl-tabs [role='tab'] {
-    font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-2);
+    font-size: 0.95rem; min-height: var(--ctl-h); color: var(--ink-2);
     background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
     padding: 0.45rem 0.1rem; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .rl-tabs [role='tab']:hover { color: var(--accent); }
   .rl-tabs [role='tab'][aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-  @media (pointer: coarse) { .rl-tabs [role='tab'] { min-height: 44px; } }
 
   .rl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; padding: 0.9rem 1rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
   .rl-left .ctl-row { margin-top: 0; }
@@ -256,7 +255,7 @@ const raceSteps = Math.max(kvRace.length, doRace.length);
   .rl-store-h { margin: 0 0 0.35rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-2); }
   .rl-kv { margin: 0; padding: 0.6rem 0.75rem; background: var(--surface-2); border-radius: var(--radius); font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .rl-ip { margin: 0.5rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }
-  .rl-status { min-height: 1.6em; margin: 0.7rem 0 0; }
+  .rl-status:not(:empty) { margin: 0.7rem 0 0; }
   .rl-msg { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; color: var(--ok); overflow-wrap: anywhere; }
   .rl-msg.bad { color: var(--bad); }
   .rl-gloss { margin: 0.25rem 0 0; font-size: var(--step--1); color: var(--ink-2); }

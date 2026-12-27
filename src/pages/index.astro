@@ -1,65 +1,101 @@
 ---
 import Base from '@/layouts/Base.astro';
 import EntryList from '@/components/site/EntryList.astro';
-import { getNumberedDevlogs, postUrl } from '@/lib/posts';
-import { projectInfo, projectSlug } from '@/data/projects';
-import { SITE } from '@/site.config.mjs';
+import Strip from '@/components/site/Strip.astro';
+import { getNumberedDevlogs, postUrl, readingMinutes, extractNotes, formatDate, hueClass } from '@/lib/posts';
 
-const items = await getNumberedDevlogs();
-const newest = items[0];
-const groups = new Map<string, typeof items>();
-for (const it of items) {
-  const k = it.post.data.project;
-  groups.set(k, [...(groups.get(k) ?? []), it]);
-}
+// The newest post is opened up into its notes, each a link straight to it.
+// Older posts follow as a plain list.
+const [newest, ...older] = await getNumberedDevlogs();
+const post = newest?.post;
+const notes = extractNotes(post?.body);
 ---
 
 <Base>
   <div class="home">
     <header class="home-head">
-      <p class="kicker">~/devlog</p>
-      <h1><span class="prompt" aria-hidden="true">$ </span><span class="cursor">cat README</span></h1>
-      <p class="intro">
-        Notes from things I build. Each post is a few short notes, each about one small problem and what I did about it,
+      <h1>Notes from things I build.</h1>
+      <p>
+        Each post is a few short notes, each about one small problem and what I did about it,
         with things to press and drag along the way.
-      </p>
-      {newest && (
-        <p class="start"><a href={postUrl(newest.post.id)}>start with the newest: {newest.post.data.title}</a></p>
-      )}
-      <p class="links">
-        <a href="/about/">about</a>
-        <a href={SITE.author.url}>portfolio</a>
-        <a href="/rss.xml">rss</a>
-        <a href="/feed.json">json feed</a>
       </p>
     </header>
 
-    {[...groups].map(([key, list]) => {
-      const p = projectInfo(key);
-      return (
-        <section class="proj" aria-labelledby={`p-${projectSlug(key)}`}>
-          <h2 id={`p-${projectSlug(key)}`}>
-            <span class="prompt" aria-hidden="true">$ </span>ls <a href={`/projects/${projectSlug(key)}/`}>{p.name}/</a>
-          </h2>
-          {p.blurb && <p class="blurb"># {p.blurb}{p.repo && <> <a href={p.repo}>source</a></>}</p>}
-          <EntryList items={list} />
-        </section>
-      );
-    })}
+    {post && (
+      <article class="newest" aria-labelledby="newest-h">
+        <header>
+          <h2 id="newest-h"><a href={postUrl(post.id)}>{post.data.title}</a></h2>
+          <p class="meta">
+            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, 'long')}</time>
+            <span>{readingMinutes(post.body)} min read</span>
+          </p>
+          {post.data.hook && <p class="hook">{post.data.hook}</p>}
+          <a class="go" href={postUrl(post.id)}>Read the post</a>
+        </header>
+        {notes.length > 0 && (
+          <ol class="notes" aria-label={`Notes in ${post.data.title}`}>
+            {notes.map((n, i) => (
+              <li class={hueClass(i + 1)}>
+                <a href={`${postUrl(post.id)}#${n.id}`}>
+                  <span class="pic">{n.strip && <Strip rows={n.strip} />}</span>
+                  <span class="t">{n.title}</span>
+                  {n.tech && <span class="tech">{n.tech}</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        )}
+      </article>
+    )}
+
+    {older.length > 0 && (
+      <section class="older" aria-labelledby="older-h">
+        <h2 id="older-h">Older posts</h2>
+        <EntryList items={older} />
+      </section>
+    )}
   </div>
 </Base>
 
 <style>
-  .home { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; }
-  .home-head { margin-bottom: 3rem; font-family: var(--font-mono); }
-  .kicker { margin: 0 0 0.8rem; color: var(--accent); font-size: 0.85rem; }
-  h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.6rem); line-height: 1.15; margin: 0 0 1rem; }
-  .intro { font-family: var(--font-body); font-size: var(--step-0); max-width: 58ch; margin: 0 0 1rem; }
-  .start { margin: 0 0 1.1rem; font-size: 0.95rem; }
-  .start a { display: inline-block; padding-block: 0.6rem; font-weight: 600; }
-  .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0; font-size: 0.85rem; }
-  .proj { margin-bottom: 3rem; }
-  h2 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); margin: 0 0 0.4rem; }
-  h2 a { color: var(--ink); text-decoration-color: var(--edge); }
-  .blurb { margin: 0 0 1rem; font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-2); }
+  .home { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding: 2.5rem var(--gutter) 0; }
+  .home-head { margin-bottom: 3rem; max-width: 44rem; }
+  h1 { font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); line-height: 1.15; margin: 0 0 0.5rem; }
+  .home-head p { margin: 0; color: var(--ink-2); }
+
+  .newest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.8rem 3rem; }
+  .newest h2, .older h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--step-4); line-height: 1.02; letter-spacing: -0.01em; margin: 0 0 0.8rem; }
+  .newest h2 a { color: var(--ink); text-decoration: none; }
+  .newest h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+  .hook { margin: 1rem 0 1.3rem; max-width: 34ch; }
+
+  .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .notes a {
+    display: grid; grid-template-columns: 9.5rem 1fr; column-gap: 1.3rem; grid-template-rows: 1fr auto auto 1fr;
+    min-height: 5.5rem; padding-right: 1rem;
+    background: color-mix(in oklab, var(--accent) 20%, var(--surface)); color: var(--ink); text-decoration: none;
+    transition: background-color var(--dur), color var(--dur);
+  }
+  .pic { grid-row: 1 / -1; display: grid; align-items: center; padding: 0 1.1rem; background: var(--accent); color: var(--mark-ink); }
+  .pic :global(svg) { display: block; width: 100%; }
+  .t { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-weight: 650; font-size: 1.3rem; line-height: 1.2; grid-row: 2; margin-top: 0.7rem; }
+  .t:last-child { margin-bottom: 0.7rem; }
+  .tech { font-size: var(--step--1); line-height: 1.4; color: var(--ink); grid-row: 3; margin: 0.2rem 0 0.7rem; }
+  .notes a:is(:hover, :focus-visible) { background: var(--accent); color: var(--mark-ink); }
+  .notes a:is(:hover, :focus-visible) .tech { color: inherit; }
+
+  .older { margin-top: 4rem; }
+  .older h2 { font-size: var(--step-2); line-height: 1.15; }
+
+  @media (min-width: 900px) {
+    .newest { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); align-items: start; }
+  }
+  @media (max-width: 600px) {
+    .home { padding-top: 1.4rem; }
+    .home-head { margin-bottom: 2.2rem; }
+    .notes a { grid-template-columns: 6.5rem 1fr; column-gap: 0.9rem; min-height: 5rem; padding-right: 0.6rem; }
+    .pic { padding-inline: 0.7rem; }
+    .t { font-size: 1.1rem; }
+  }
 </style>

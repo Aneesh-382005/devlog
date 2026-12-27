@@ -47,12 +47,24 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip-link:focus { top: 0.75rem; }
 
+/* ---------- one hue per note, in order, repeating after six ---------- */
+.hue-1, .post-body > .note:nth-of-type(6n + 1) { --accent: var(--h1); --console-fg: var(--h1-d); }
+.hue-2, .post-body > .note:nth-of-type(6n + 2) { --accent: var(--h2); --console-fg: var(--h2-d); }
+.hue-3, .post-body > .note:nth-of-type(6n + 3) { --accent: var(--h3); --console-fg: var(--h3-d); }
+.hue-4, .post-body > .note:nth-of-type(6n + 4) { --accent: var(--h4); --console-fg: var(--h4-d); }
+.hue-5, .post-body > .note:nth-of-type(6n + 5) { --accent: var(--h5); --console-fg: var(--h5-d); }
+.hue-6, .post-body > .note:nth-of-type(6n + 6) { --accent: var(--h6); --console-fg: var(--h6-d); }
+:is(.hue-1, .hue-2, .hue-3, .hue-4, .hue-5, .hue-6, .post-body > .note) {
+  --link: var(--accent);
+  --mark: var(--accent);
+  --accent-soft: color-mix(in oklab, var(--accent) 13%, var(--surface));
+}
+
+/* ---------- labels and tags ---------- */
 .label {
   font-family: var(--font-label);
-  font-size: 0.72rem;
+  font-size: var(--step--1);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-2);
 }
 .tag {
@@ -62,23 +74,23 @@ a:hover { text-decoration-thickness: 2px; }
   color: var(--accent);
   white-space: nowrap;
 }
-.tag::before { content: '['; color: var(--ink-3); font-weight: 400; }
-.tag::after { content: ']'; color: var(--ink-3); font-weight: 400; }
 .t-bug { color: var(--bad); }
 .t-fixed { color: var(--ok); }
 .t-open { color: var(--wire); }
 .t-cause, .t-perf, .t-lesson, .t-ship, .t-feature { color: var(--accent); }
 .mark { color: var(--accent); }
 
+/* ---------- buttons ---------- */
 .btn, .ctl, .dg-lg, .seg button {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
   font-weight: 500;
   color: var(--ink);
   background: transparent;
   border: var(--line) solid var(--edge);
   border-radius: var(--radius);
-  padding: 0.42rem 0.75rem;
+  min-height: var(--ctl-h);
+  padding: 0.3rem 0.9rem;
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -96,10 +108,10 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* ---------- one primary action per widget ---------- */
 .go {
-  font-family: var(--font-mono); font-size: 0.88rem; font-weight: 600; line-height: 1.2;
+  font-family: var(--font-display); font-size: 0.95rem; font-weight: 650; line-height: 1.2;
   color: var(--mark-ink); background: var(--accent);
   border: 0; border-radius: var(--radius);
-  min-height: 44px; padding: 0.6rem 1.1rem;
+  min-height: var(--ctl-h); padding: 0.3rem 1rem;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--dur), box-shadow var(--dur);
@@ -110,8 +122,8 @@ a:hover { text-decoration-thickness: 2px; }
 .go:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .go:disabled { opacity: 0.5; cursor: default; }
 .quiet {
-  font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-2);
-  background: none; border: 0; padding: 0.3rem 0.1rem; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.95rem; color: var(--ink-2);
+  background: none; border: 0; min-height: var(--ctl-h); padding: 0.3rem 0; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px;
   -webkit-tap-highlight-color: transparent;
 }
@@ -161,7 +173,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 /* short inline code stays on one line (class added in src/middleware.ts) */
 .prose code.nb { white-space: nowrap; overflow-wrap: normal; }
-.post-body > h2::before { content: '$ '; color: var(--accent); font-weight: 500; }
 
 .prose .key {
   font-size: 1.08em;
@@ -174,7 +185,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .prose :where(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: var(--step--1); }
 .prose :where(th, td) { border-bottom: 1px solid var(--rule); padding: 0.45em 0.8em 0.45em 0; text-align: left; }
-.prose :where(th) { font-family: var(--font-label); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; color: var(--ink-2); }
+.prose :where(th) { font-family: var(--font-label); font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
 
 /* GFM footnotes */
 .prose :where(a[data-footnote-ref]) {
@@ -204,30 +215,19 @@ a:hover { text-decoration-thickness: 2px; }
   }
 }
 
+/* the $ in front of a note */
 .prompt { color: var(--accent); }
-.cursor::after {
-  content: '';
-  display: inline-block;
-  width: 0.55em;
-  height: 0.95em;
-  margin-left: 0.15em;
-  vertical-align: -0.1em;
-  background: var(--accent);
-  animation: blink 1.1s steps(1) infinite;
-}
 @keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
 
 /* ---------- touch: 44px tap targets, same look ---------- */
 @media (pointer: coarse) {
-  .btn, .ctl, .dg-lg, .seg button, .rt-btn, .theme-toggle, .quiet { min-height: 44px; }
+  .theme-toggle { min-height: 44px; }
   .jt-more { min-height: 32px; }
   input[type='range'].scrub { height: 44px; }
-  .site-header nav a, .wordmark, .note-foot a, .talk a, .kicker a, .links a, .meta a, .tags a, .site-footer a {
+  .site-header nav a, .wordmark, .note-foot a, .talk a, .links a, .meta a, .tags a, .site-footer a {
     display: inline-flex; align-items: center; min-height: 44px;
   }
   .toc a { min-height: 44px; align-items: center; }
   summary { min-height: 44px; align-items: center; }
-  .proj h2 a { display: inline-flex; align-items: center; min-height: 44px; }
   .site-header nav ul, .tags, .links { row-gap: 0; }
 }

@@ -9,15 +9,15 @@ posts.forEach((p) => counts.set(p.data.project, (counts.get(p.data.project) ?? 0
 
 <Base title="Projects" description="Devlogs grouped by project.">
   <div class="page">
-    <h1><span class="prompt" aria-hidden="true">$ </span>ls projects/</h1>
+    <h1>Projects</h1>
     <ul class="plist">
       {[...counts].map(([k, n]) => {
         const p = projectInfo(k);
         return (
           <li>
-            <a href={`/projects/${projectSlug(k)}/`}>{p.name}/</a>
+            <a href={`/projects/${projectSlug(k)}/`}>{p.name}</a>
             <span class="n">{n} {n === 1 ? 'entry' : 'entries'}</span>
-            {p.blurb && <p># {p.blurb}</p>}
+            {p.blurb && <p>{p.blurb}</p>}
           </li>
         );
       })}
@@ -26,7 +26,7 @@ posts.forEach((p) => counts.set(p.data.project, (counts.get(p.data.project) ?? 0
 </Base>
 
 <style>
-  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; font-family: var(--font-mono); }
+  .page { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding: 2.5rem var(--gutter) 0; }
   h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); margin: 0 0 2rem; }
   .plist { list-style: none; margin: 0; padding: 0; }
   .plist li { padding: 0.8rem 0; border-top: 1px solid var(--rule); }

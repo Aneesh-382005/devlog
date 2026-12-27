@@ -1,5 +1,15 @@
 /* Self-hosted fonts. Swap faces here and update the --font-* tokens in tokens.css. */
+@import '@fontsource-variable/anybody/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght-italic.css';
 @import '@fontsource-variable/ibm-plex-sans/wght.css';
 @import '@fontsource-variable/ibm-plex-sans/wght-italic.css';
+
+/* Anybody's + is tiny (it reads as a dot in "4 + N"), so titles take that one character from Plex. */
+@font-face {
+  font-family: 'Title Plus';
+  src: url('../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range: U+002B;
+}

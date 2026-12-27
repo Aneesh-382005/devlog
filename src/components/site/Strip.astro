@@ -1,0 +1,21 @@
+---
+/** A note's picture, one square per character: "/" ends a row, # is filled, o outlined, . blank. */
+interface Props { rows: string; class?: string }
+const { rows, class: cls } = Astro.props;
+const grid = rows.split('/').map((r) => [...r]);
+const w = Math.max(...grid.map((r) => r.length));
+const S = 8, G = 2; // square, gap
+const cells = grid.flatMap((r, y) => r.map((c, x) => ({ c, x: x * (S + G), y: y * (S + G) }))).filter((c) => c.c !== '.');
+---
+
+<svg class:list={['strip', cls]} viewBox={`0 0 ${w * (S + G) - G} ${grid.length * (S + G) - G}`} aria-hidden="true">
+  {cells.map(({ c, x, y }) =>
+    c === 'o'
+      ? <rect x={x + 0.75} y={y + 0.75} width={S - 1.5} height={S - 1.5} fill="none" stroke="currentColor" stroke-width="1.5" />
+      : <rect x={x} y={y} width={S} height={S} fill="currentColor" />,
+  )}
+</svg>
+
+<style>
+  .strip { overflow: visible; }
+</style>

@@ -1,5 +1,5 @@
 ---
-import type { TocItem } from '@/lib/posts';
+import { hueClass, type TocItem } from '@/lib/posts';
 
 interface Props {
   items: TocItem[];
@@ -16,7 +16,7 @@ const { items, variant } = Astro.props;
         <p class="label">contents</p>
         <ol>
           {items.map((it) => (
-            <li class={`k-${it.kind}`}>
+            <li class:list={[`k-${it.kind}`, it.n && hueClass(it.n)]}>
               <a href={`#${it.id}`}>
                 {it.kind === 'note' && <span class="n">{String(it.n).padStart(2, '0')}</span>}
                 <span class="t">{it.text}</span>
@@ -30,7 +30,7 @@ const { items, variant } = Astro.props;
         <summary class="label">contents ({items.length})</summary>
         <ol>
           {items.map((it) => (
-            <li class={`k-${it.kind}`}>
+            <li class:list={[`k-${it.kind}`, it.n && hueClass(it.n)]}>
               <a href={`#${it.id}`}>
                 {it.kind === 'note' && <span class="n">{String(it.n).padStart(2, '0')}</span>}
                 <span class="t">{it.text}</span>
@@ -43,54 +43,46 @@ const { items, variant } = Astro.props;
 }
 
 <script>
+  // Scrollspy: the current note is the last one whose top has passed the upper
+  // third of the screen. Nothing is marked while you're still in the intro.
+  // (CSS scroll-target-group marked the previous note after a jump to an anchor.)
   const nav = document.querySelector<HTMLElement>('[data-toc]');
   if (nav) {
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
     const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
-    const native = CSS.supports('scroll-target-group: auto');
-
-    const setCurrent = (idx: number) =>
+    const compute = () => {
+      const line = innerHeight * 0.33;
+      let idx = -1;
+      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < line) idx = i; });
+      // the last section can be too short to ever reach the line
+      if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) idx = links.length - 1;
       links.forEach((a, i) => {
         a.classList.toggle('target-current', i === idx);
         if (i === idx) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
       });
-
-    const compute = () => {
-      if (native) {
-        const cur = nav.querySelector('a:target-current');
-        setCurrent(links.findIndex((a) => a === cur));
-        return;
-      }
-      const line = innerHeight * 0.3;
-      let idx = -1;
-      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < line) idx = i; });
-      setCurrent(idx);
     };
-
     let ticking = false;
     const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { compute(); ticking = false; }); } };
-    if (native) document.addEventListener('scrollend', compute);
-    else addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
     compute();
   }
 </script>
 
 <style>
-  .toc { font-family: var(--font-mono); }
+  .toc { font-family: var(--font-body); }
   .toc ol { list-style: none; margin: 0; padding: 0; }
   .toc a {
     display: grid; grid-template-columns: 2.2ch 1fr auto; gap: 0.5rem; align-items: baseline;
-    padding: 0.3rem 0.4rem 0.3rem 0.5rem; border-left: 2px solid transparent;
-    color: var(--ink-2); text-decoration: none; font-size: 0.78rem; line-height: 1.35;
+    padding: 0.3rem 0.4rem 0.3rem 0.5rem; border-left: 3px solid transparent;
+    color: var(--ink-2); text-decoration: none; font-size: 0.875rem; line-height: 1.35;
   }
   .toc a:hover { color: var(--accent); }
   .toc .k-heading a { grid-template-columns: 2.2ch 1fr auto; }
   .toc .k-heading .t { grid-column: 2; }
-  .toc .n { color: var(--ink-3); }
-  .toc-rail { scroll-target-group: auto; }
+  .toc .n { color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
   .toc-rail .label { margin: 0 0 0.6rem 0.5rem; }
-  .toc-rail .label::before { content: '$ '; color: var(--accent); }
   .toc-rail a.target-current { color: var(--ink); border-left-color: var(--accent); background: var(--surface); }
   .toc-rail a.target-current .n { color: var(--accent); }
   /* narrow screens: one quiet line that opens into the list */

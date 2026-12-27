@@ -138,7 +138,10 @@ const def = entry.def.charAt(0).toUpperCase() + entry.def.slice(1);
 </script>
 
 <style is:global>
+  /* with the punctuation after it (moved inside by src/middleware.ts), so a comma never starts a line */
+  .term-wrap { white-space: nowrap; }
   .term {
+    white-space: normal;
     font: inherit;
     color: var(--term, var(--accent));
     background: none;

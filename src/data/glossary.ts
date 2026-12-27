@@ -13,6 +13,7 @@ export const glossary: Record<string, GlossaryEntry> = {
   "stream": { term: "stream", def: "a connection that stays open so the server can keep sending messages over it (Server-Sent Events).", href: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" },
   "405": { term: "405", def: "HTTP \"Method Not Allowed\". Here it tells the client there's no stream at this URL.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405" },
   "allow-post": { term: "Allow: POST", def: "a header that comes with a 405 and says which method does work. Here, POST.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow" },
+  "worker": { term: "Cloudflare Workers", def: "small programs that Cloudflare runs when a request comes in. There's no server to set up or keep running.", href: "https://developers.cloudflare.com/workers/" },
   "kv": { term: "KV", def: "Cloudflare's key-value store. The server saves results there so it doesn't have to ask GitHub every time.", href: "https://developers.cloudflare.com/kv/" },
   "ttl": { term: "TTL", def: "time to live. How long a saved result counts as fresh before the server gets a new one." },
   "etag": { term: "ETag", def: "a fingerprint GitHub puts on each response. If the data changes, the ETag changes too.", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag" },

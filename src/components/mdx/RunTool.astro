@@ -38,18 +38,17 @@ try {
 ---
 
 <div class="rt" data-rt data-tool={tool} data-args={JSON.stringify(args)} data-snapshot={snapshot} data-check-same={checkSame ? '1' : undefined}>
-  <code class="rt-cmd"><span class="rt-dim">tools/call</span> <span class="rt-tool">{tool}</span>{argText && <span class="rt-args">{argText}</span>}</code>
+  {argText && <code class="rt-args">{argText}</code>}
   <div class="rt-go">
-    <button type="button" class="go" data-run>Call the live server</button>
-    <span class="rt-hint">read-only, under a second</span>
+    <button type="button" class="go" data-run aria-label={`Run ${tool}`}><span><span data-run-t>Run</span> <code>{tool}</code></span></button>
+    {preview && <span class="rt-preview" data-preview>{preview}</span>}
   </div>
-  {preview && <p class="rt-preview" data-preview>{preview}</p>}
   <div class="rt-out" data-out hidden>
     <p class="rt-status" data-status aria-live="polite"></p>
     <div class="rt-sum" data-sum></div>
     <p class="rt-why" data-why hidden></p>
     <div class="rt-actions" data-actions hidden>
-      <button type="button" class="quiet" data-view aria-haspopup="dialog">view full JSON</button>
+      <button type="button" class="quiet" data-view aria-haspopup="dialog">View full JSON</button>
     </div>
   </div>
   <noscript><p class="rt-preview">Needs JavaScript. The <a href={snapshot}>saved response</a> works without it.</p></noscript>
@@ -59,9 +58,9 @@ try {
       <header class="rt-dlg-h">
         <p class="rt-dlg-t" id={`rt-${tool}-h`}><span class="rt-dim">result of</span> {tool}</p>
         <div class="rt-dlg-tools">
-          <button type="button" class="btn" data-collapse>collapse</button>
-          <button type="button" class="btn" data-copy>copy JSON</button>
-          <button type="button" class="btn" data-close>close</button>
+          <button type="button" class="btn" data-collapse>Collapse</button>
+          <button type="button" class="btn" data-copy>Copy JSON</button>
+          <button type="button" class="btn" data-close>Close</button>
         </div>
       </header>
       <p class="rt-dlg-src readout" data-src></p>
@@ -145,6 +144,10 @@ try {
     let current: RunOutcome | null = null;
     let treeFor: RunOutcome | null = null;
 
+    const label = (t: string) => {
+      q('[data-run-t]').textContent = t;
+      runBtn.setAttribute('aria-label', `${t} ${tool}`);
+    };
     const status = (parts: string[], cls = '') => {
       statusEl.className = `rt-status ${cls}`;
       statusEl.textContent = parts.join(', ');
@@ -154,7 +157,7 @@ try {
     const render = (r: RunOutcome) => {
       current = r;
       // A saved response shows its capture date, not the timing it had back then.
-      const parts = r.source === 'snapshot' ? [`saved ${shortDay(r.at)}`, fmtBytes(r.bytes)] : [String(r.status), `${r.ms} ms`, 'live'];
+      const parts = r.source === 'snapshot' ? [`saved ${shortDay(r.at)}`, fmtBytes(r.bytes)] : [String(r.status), `${r.ms} ms`];
       status(parts, r.source === 'live' ? 'ok' : 'saved');
       const rows = summarize(tool, r.result.structuredContent);
       if (box.dataset.checkSame) {
@@ -176,26 +179,26 @@ try {
       out.hidden = false;
       if (preview) preview.hidden = true;
       runBtn.disabled = r.source === 'live';
-      runBtn.textContent = r.source === 'live' ? 'Called' : 'Try again';
-      runBtn.title = r.source === 'live' ? 'Saved for this page. Reload to call it again.' : '';
+      label(r.source === 'live' ? 'Ran' : 'Retry');
+      runBtn.title = r.source === 'live' ? 'Saved for this page. Reload to run it again.' : '';
     };
 
     runBtn.addEventListener('click', async () => {
       if (runBtn.disabled) return;
       runBtn.disabled = true;
       runBtn.setAttribute('aria-busy', 'true');
-      runBtn.textContent = 'Calling';
+      label('Running');
       out.hidden = false;
-      status(['calling'], 'busy');
+      status(['waiting'], 'busy');
       try {
         render(await run(tool, args, box.dataset.snapshot!));
       } catch {
         status(['failed'], 'bad');
         sumEl.replaceChildren();
         whyEl.hidden = false;
-        whyEl.textContent = 'The live call and the saved response both failed to load. Try again in a moment.';
+        whyEl.textContent = 'The call and the saved response both failed to load. Try again in a moment.';
         runBtn.disabled = false;
-        runBtn.textContent = 'Try again';
+        label('Retry');
       } finally {
         runBtn.removeAttribute('aria-busy');
       }
@@ -209,7 +212,7 @@ try {
       }
       srcEl.textContent =
         current.source === 'live'
-          ? `Live call at ${new Date(current.at).toLocaleTimeString()}. ${fmtBytes(current.bytes)}, ${current.ms} ms.`
+          ? `Called at ${new Date(current.at).toLocaleTimeString()}. ${fmtBytes(current.bytes)}, ${current.ms} ms.`
           : `Saved response, captured ${longDay(current.at)}. ${fmtBytes(current.bytes)}.`;
       copied.textContent = '';
       dlg.showModal();
@@ -245,38 +248,16 @@ try {
     font-family: var(--font-mono);
     font-size: 0.8rem;
     line-height: 1.5;
-    padding: 0.65rem 0.85rem 0.7rem;
+    padding: 1rem;
     color-scheme: dark;
     min-width: 0;
   }
-  .rt-cmd { display: block; font-family: inherit; font-size: inherit; background: none; padding: 0; min-width: 0; }
-  .rt-args { display: block; color: var(--console-dim); padding-left: 2ch; overflow-wrap: break-word; }
-  .rt-cmd::before { content: '$ '; color: var(--console-fg); }
-  .rt-tool { color: var(--console-fg); font-weight: 600; }
+  .prose .rt-args { display: block; margin-bottom: 0.7rem; padding: 0; background: none; color: var(--console-dim); font-size: inherit; overflow-wrap: break-word; }
+  .prose .rt-go code { padding: 0; background: none; font-size: 0.94em; font-weight: 600; white-space: nowrap; }
   .rt-dim { color: var(--console-dim); }
-  .rt-btn {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--console);
-    background: var(--console-fg);
-    border: 1.5px solid var(--console-fg);
-    border-radius: var(--radius);
-    padding: 0.35rem 0.8rem;
-    cursor: pointer;
-    line-height: 1.2;
-    transition: background-color var(--dur), color var(--dur);
-  }
-  .rt-btn:hover { background: transparent; color: var(--console-fg); }
-  .rt-btn:disabled { cursor: default; background: transparent; color: var(--console-dim); border-color: var(--console-edge); }
-  .rt-btn[aria-busy='true'] { cursor: progress; }
-  .rt-btn:focus-visible { outline: 2px solid var(--console-fg); outline-offset: 2px; }
-  .rt-actions .rt-btn { background: transparent; color: var(--console-fg); }
-  .rt-actions .rt-btn:hover { background: var(--console-fg); color: var(--console); }
-  .rt-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0.6rem 0 0.1rem; }
-  .rt-hint { color: var(--console-dim); font-size: 0.78rem; }
-  .rt-preview { margin: 0.45rem 0 0; color: var(--console-dim); font-size: 0.76rem; }
-  .rt .go:disabled { opacity: 1; background: transparent; color: var(--console-dim); box-shadow: inset 0 0 0 1px var(--console-edge); }
+  .rt-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+  .rt-preview { color: var(--console-dim); font-family: var(--font-body); font-size: var(--step--1); }
+  .rt .go:disabled { opacity: 1; background: transparent; color: var(--console-dim); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-dim) 45%, transparent); }
   .rt .quiet { color: var(--console-fg); text-decoration-color: var(--console-edge); padding-left: 0; }
   .rt .quiet:hover { color: var(--console-ink); text-decoration-color: currentColor; }
   .rt-out { margin-top: 0.55rem; border-top: 1px dashed var(--console-edge); padding-top: 0.5rem; }

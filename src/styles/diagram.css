@@ -9,7 +9,7 @@
 }
 .plate-no::before {
   content: 'fig ' counter(plate, decimal-leading-zero);
-  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-2);
 }
 .plate-title { color: var(--ink); }
 .plate-cap { flex-basis: 100%; }
@@ -138,4 +138,4 @@ input[type='range'].scrub { width: 100%; accent-color: var(--mark); cursor: ew-r
 .console .c-amb { color: var(--console-fg); }
 
 /* one plain line above an interactive figure: what to press or drag */
-.plate-hint { margin: 0 0 0.6rem; font-size: var(--step--1); color: var(--ink-2); }
+.plate .plate-hint { margin: 0 0 0.3rem; font-size: var(--step--1); color: var(--ink-2); }

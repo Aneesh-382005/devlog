@@ -84,8 +84,8 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
 <Plate hint={hint} title={title} caption={caption} source={source} class="seq" data-seq data-autoplay={autoplayMs} data-variant={startVariant} data-tallies={stepNotes.map((n) => n.tally).join(',')} tabindex="-1">
   <div class="ctl-row seq-ctl" hidden data-js-only>
     <button type="button" class="go" data-next>Next step</button>
-    <button type="button" class="quiet" data-prev aria-label="Previous step">back</button>
-    <button type="button" class="quiet" data-play aria-pressed="false">play</button>
+    <button type="button" class="quiet" data-prev aria-label="Previous step">Back</button>
+    <button type="button" class="quiet" data-play aria-pressed="false">Play</button>
     <label class="grow seq-scrub"><span class="sr-only">Step</span><input class="scrub" type="range" min="1" max={stepCount} value="1" step="1" data-range /></label>
     <output class="readout seq-count" data-count aria-live="off">1 / {stepCount}</output>
   </div>
@@ -224,7 +224,7 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
       fig.querySelector<HTMLButtonElement>('[data-next]')!.textContent = idx === vis.length - 1 ? 'Start over' : 'Next step';
     };
 
-    const stop = () => { if (timer) clearInterval(timer); timer = undefined; play.setAttribute('aria-pressed', 'false'); play.textContent = 'play'; };
+    const stop = () => { if (timer) clearInterval(timer); timer = undefined; play.setAttribute('aria-pressed', 'false'); play.textContent = 'Play'; };
     const go = (d: number) => { idx += d; render(); };
 
     fig.querySelector('[data-prev]')!.addEventListener('click', () => { stop(); go(-1); });
@@ -234,7 +234,7 @@ const startVariant = initialVariant ?? variants[variants.length - 1]?.id ?? '';
       if (timer) return stop();
       if (idx >= visibleSteps().length - 1) { idx = 0; render(); }
       play.setAttribute('aria-pressed', 'true');
-      play.textContent = 'pause';
+      play.textContent = 'Pause';
       timer = window.setInterval(() => {
         if (idx >= visibleSteps().length - 1) return stop();
         go(1);

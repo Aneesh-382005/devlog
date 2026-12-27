@@ -3,6 +3,7 @@
  * One note in a post: <Note id="four-requests" title="Four requests a second" commit="3bf29f5" repo={REPO}>...</Note>
  * src/lib/posts.ts reads the attributes from the MDX source, so keep them plain strings.
  */
+import Strip from '@/components/site/Strip.astro';
 import { deepDiveUrl } from '@/lib/feedback';
 
 interface Props {
@@ -16,14 +17,17 @@ interface Props {
   deepDive?: boolean;
   /** The tech this note is about, shown as one quiet mono line under the title, e.g. "HTTP 405" */
   tech?: string;
+  /** The note's picture, e.g. "####o/####." (see Strip.astro). Also shown on the home page. */
+  strip?: string;
 }
 
-const { id, title, commit, repo, deepDive = true, tech } = Astro.props;
+const { id, title, commit, repo, deepDive = true, tech, strip } = Astro.props;
 const commits = commit ? (Array.isArray(commit) ? commit : [commit]) : [];
 const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astro.url.pathname, anchor: id }) : null;
 ---
 
 <section class="note" id={id} aria-labelledby={`${id}-h`}>
+  {strip && <Strip rows={strip} class="note-strip" />}
   <h2 class="note-h" id={`${id}-h`}>
     <span class="note-cmd" aria-hidden="true"><span class="prompt">$</span> note <span class="note-no"></span>:</span>
     <span class="note-title">{title}</span>
@@ -53,9 +57,10 @@ const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astr
     line-height: 1.25;
     letter-spacing: -0.01em;
   }
-  .note-cmd { display: block; font-size: 0.62em; font-weight: 500; color: var(--ink-2); margin-bottom: 0.3rem; }
+  .note-cmd { display: block; font-family: var(--font-mono); font-size: 0.62em; font-weight: 500; color: var(--ink-2); margin-bottom: 0.3rem; }
   .note-h:has(+ .note-tech) { margin-bottom: 0.35rem; }
-  .note-tech { margin: 0 0 1.3rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-3); letter-spacing: 0.01em; }
+  .note-tech { margin: 0 0 1.3rem; font-size: var(--step--1); color: var(--ink-2); }
+  .note :global(.note-strip) { display: block; height: 30px; width: auto; margin-bottom: 0.9rem; color: var(--accent); }
   .note-no::before { content: counter(note, decimal-leading-zero); color: var(--accent); }
   .note-body > :global(:first-child) { margin-top: 0; }
   .note-foot {
@@ -74,6 +79,6 @@ const dd = deepDive ? deepDiveUrl({ storyTitle: title, postTitle: '', path: Astr
   .note-anchor:hover { color: var(--accent); }
   @media (hover: none) { .note-anchor { display: none; } }
   @media (min-width: 620px) {
-    .note-cmd { display: inline; font-size: 1em; font-weight: 600; margin: 0 0.5ch 0 0; }
+    .note-cmd { display: inline; font-size: 0.82em; font-weight: 600; margin: 0 0.3ch 0 0; }
   }
 </style>

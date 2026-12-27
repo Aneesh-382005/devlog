@@ -7,16 +7,24 @@
   --sunken: #e7e9f2;
   --ink: #221d2e;
   --ink-2: #5f5872;
-  --ink-3: #7d7690;
+  --ink-3: #67607c;
   --rule: #d4d6e3;
   --rule-strong: #a49eb7;
   --edge: rgb(34 29 46 / 0.3);   /* dashed figure borders */
-  --line-c: #3b2f4a;             /* diagram linework */
-  --link: #9a5600;
-  --mark: #9a5600;               /* prompt, cursor, highlights */
+  --line-c: #3b2f4a;
+  --link: #221d2e;
+  --mark: #221d2e;
   --mark-ink: #ffffff;
-  --accent: #9a5600;             /* traffic that stays inside the system */
-  --accent-soft: #f6e7d2;
+  --accent: #221d2e;
+  --accent-soft: #e1e3ee;
+  /* note hues: the -d values are for dark grounds (dark theme, consoles) */
+  --h1: #b01f62; --h1-d: #ff8ab8; /* raspberry */
+  --h2: #00695f; --h2-d: #4fd6c2; /* teal */
+  --h3: #8f4f00; --h3-d: #ffb454; /* amber */
+  --h4: #6438c4; --h4-d: #c0a6ff; /* violet */
+  --h5: #1f54c0; --h5-d: #8db8ff; /* blue */
+  --h6: #3d6b00; --h6-d: #b5dc6a; /* leaf */
+
   --wire: #3b54c4;               /* traffic that leaves for the internet */
   --wire-soft: #e0e5fa;
   --ok: #2f7a3a;
@@ -33,7 +41,7 @@
   --tag-ship: #b4d6ff;
 
   --console: #1f1a28;
-  --console-fg: #ffb454;
+  --console-fg: #e9dcc4;
   --console-ink: #e9dcc4;
   --console-dim: #c9b48f;
   --console-ok: #c6e48b;
@@ -49,17 +57,23 @@
     --surface-2: #352f45;
     --sunken: #1b1723;
     --ink: #f4efe6;
-    --ink-2: #b8a27f;
-    --ink-3: #8f8070;
+    --ink-2: #bfb8cf;
+    --ink-3: #9a92ad;
     --rule: #3b3448;
-    --rule-strong: #6b5e57;
-    --edge: rgb(255 180 84 / 0.3);
-    --line-c: #ffb454;
-    --link: #ffb454;
-    --mark: #ffb454;
+    --rule-strong: #665d7a;
+    --edge: rgb(244 239 230 / 0.26);
+    --line-c: #d9d2e6;
+    --link: #f4efe6;
+    --mark: #f4efe6;
     --mark-ink: #211d2b;
-    --accent: #ffb454;
-    --accent-soft: rgb(255 180 84 / 0.12);
+    --accent: #f4efe6;
+    --accent-soft: #352f45;
+    --h1: var(--h1-d);
+    --h2: var(--h2-d);
+    --h3: var(--h3-d);
+    --h4: var(--h4-d);
+    --h5: var(--h5-d);
+    --h6: var(--h6-d);
     --wire: #a9b8ff;
     --wire-soft: rgb(169 184 255 / 0.12);
     --ok: #c6e48b;
@@ -74,7 +88,7 @@
     --tag-lesson: #c3b2ff;
     --tag-ship: #8ec5ff;
     --console: #17131e;
-    --console-edge: rgb(255 180 84 / 0.3);
+    --console-edge: rgb(244 239 230 / 0.26);
   }
 }
 :root[data-skin='terminal'][data-theme='dark'] {
@@ -84,17 +98,23 @@
   --surface-2: #352f45;
   --sunken: #1b1723;
   --ink: #f4efe6;
-  --ink-2: #b8a27f;
-  --ink-3: #8f8070;
+  --ink-2: #bfb8cf;
+  --ink-3: #9a92ad;
   --rule: #3b3448;
-  --rule-strong: #6b5e57;
-  --edge: rgb(255 180 84 / 0.3);
-  --line-c: #ffb454;
-  --link: #ffb454;
-  --mark: #ffb454;
+  --rule-strong: #665d7a;
+  --edge: rgb(244 239 230 / 0.26);
+  --line-c: #d9d2e6;
+  --link: #f4efe6;
+  --mark: #f4efe6;
   --mark-ink: #211d2b;
-  --accent: #ffb454;
-  --accent-soft: rgb(255 180 84 / 0.12);
+  --accent: #f4efe6;
+  --accent-soft: #352f45;
+  --h1: var(--h1-d);
+  --h2: var(--h2-d);
+  --h3: var(--h3-d);
+  --h4: var(--h4-d);
+  --h5: var(--h5-d);
+  --h6: var(--h6-d);
   --wire: #a9b8ff;
   --wire-soft: rgb(169 184 255 / 0.12);
   --ok: #c6e48b;
@@ -109,5 +129,5 @@
   --tag-lesson: #c3b2ff;
   --tag-ship: #8ec5ff;
   --console: #17131e;
-  --console-edge: rgb(255 180 84 / 0.3);
+  --console-edge: rgb(244 239 230 / 0.26);
 }

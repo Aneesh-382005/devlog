@@ -7,13 +7,12 @@ const MAX = 6;
 <Plate
   title="Without a token vs with one"
   caption="REST needs one call per org, and the org calls can't start until the org list comes back. The GraphQL query asks for all of it at once."
-  hint="drag to add orgs"
   class="fan" data-fan
 >
   <div class="ctl-row">
     <div class="seg" role="group" aria-label="GitHub auth">
-      <button type="button" data-auth="anon" aria-pressed="true">no token</button>
-      <button type="button" data-auth="token" aria-pressed="false">with a token</button>
+      <button type="button" data-auth="anon" aria-pressed="true">No token</button>
+      <button type="button" data-auth="token" aria-pressed="false">With a token</button>
     </div>
     <label class="grow fan-n">
       <span class="label"><output data-n-out>2</output> orgs</span>

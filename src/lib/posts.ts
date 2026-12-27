@@ -40,7 +40,12 @@ export function stripMdx(body = ''): string {
 export interface NoteRef {
   id: string;
   title: string;
+  tech?: string;
+  strip?: string;
 }
+
+/** Color class for the nth note (1-based). Matches the order notes get in global.css. */
+export const hueClass = (n: number) => `hue-${((n - 1) % 6) + 1}`;
 
 const NOTE_TAG = /<Note\b([^>]*)>/g;
 
@@ -51,7 +56,7 @@ export function extractNotes(body = ''): NoteRef[] {
     const get = (k: string) => attrs.match(new RegExp(`\\b${k}="([^"]*)"`))?.[1];
     const id = get('id');
     const title = get('title');
-    if (id && title) out.push({ id, title });
+    if (id && title) out.push({ id, title, tech: get('tech'), strip: get('strip') });
   }
   return out;
 }

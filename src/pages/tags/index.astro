@@ -9,7 +9,7 @@ const sorted = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 
 <Base title="Tags" description="Every tag used on the devlog.">
   <div class="page">
-    <h1><span class="prompt" aria-hidden="true">$ </span>grep -c tags</h1>
+    <h1>Tags</h1>
     <ul class="tags">
       {sorted.map(([t, n]) => <li><a href={`/tags/${t}/`}>#{t}</a> <span>{n}</span></li>)}
     </ul>
@@ -17,7 +17,7 @@ const sorted = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 </Base>
 
 <style>
-  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; font-family: var(--font-mono); }
+  .page { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding: 2.5rem var(--gutter) 0; }
   h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); margin: 0 0 2rem; }
   .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; }
   .tags span { color: var(--ink-3); font-size: 0.8rem; }

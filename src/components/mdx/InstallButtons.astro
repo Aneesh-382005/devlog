@@ -15,11 +15,11 @@ const dev = import.meta.env.DEV;
 
 <div class="install" data-install data-url={url}>
   <div class="install-row" role="group" aria-label="Add this MCP server to a client">
-    <a class="btn" href={claudeHref} target="_blank" rel="noopener" data-copy-also>add to claude</a>
-    <button type="button" class="btn" data-guide aria-expanded="false" aria-controls="guide-chatgpt">add to chatgpt</button>
-    <a class="btn" href={cursorHref}>add to cursor</a>
-    {deployUrl && <a class="btn" href={deployUrl} target="_blank" rel="noopener">deploy your own</a>}
-    <button type="button" class="btn btn-quiet" data-copy>copy url</button>
+    <a class="btn" href={claudeHref} target="_blank" rel="noopener" data-copy-also>Add to Claude</a>
+    <button type="button" class="btn" data-guide aria-expanded="false" aria-controls="guide-chatgpt">Add to ChatGPT</button>
+    <a class="btn" href={cursorHref}>Add to Cursor</a>
+    {deployUrl && <a class="btn" href={deployUrl} target="_blank" rel="noopener">Deploy your own</a>}
+    <button type="button" class="btn btn-quiet" data-copy>Copy URL</button>
     <output class="readout install-out" data-copied aria-live="polite"></output>
   </div>
   <ol class="install-guide" id="guide-chatgpt" hidden>
@@ -62,7 +62,6 @@ const dev = import.meta.env.DEV;
   .install { margin: 0.8rem 0 1.4rem; }
   .install-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .install-row .btn[aria-expanded='true'] { border-color: var(--accent); color: var(--accent); }
-  .install .btn-quiet { border-style: dashed; color: var(--ink-2); }
   .install-out { color: var(--ok); }
   .install-guide { margin: 0.7rem 0 0; padding: 0.55rem 0.9rem 0.55rem 2rem; border: 1px dashed var(--edge); border-radius: var(--radius); font-size: var(--step--1); max-width: var(--measure); }
   .install-guide li + li { margin-top: 0.3rem; }

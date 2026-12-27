@@ -1,0 +1,81 @@
+---
+// One square per request, at four a second, for as long as this page has been
+// open. Sweeps up to the current count when it scrolls into view, then keeps
+// counting at the real rate while it's on screen.
+---
+
+<div class="sofar" data-sofar hidden>
+  <div class="sofar-full" aria-hidden="true"></div>
+  <div class="sofar-last" aria-hidden="true"></div>
+  <p><strong data-n></strong> requests at that rate, since you opened this page.</p>
+</div>
+
+<script>
+  const CELL = 8, MAX_ROWS = 24;
+  document.querySelectorAll<HTMLElement>('[data-sofar]').forEach((el) => {
+    const full = el.querySelector<HTMLElement>('.sofar-full')!;
+    const last = el.querySelector<HTMLElement>('.sofar-last')!;
+    const num = el.querySelector<HTMLElement>('[data-n]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const now = () => Math.max(4, Math.floor((performance.now() / 1000) * 4));
+    el.hidden = false;
+
+    const draw = (n: number) => {
+      const cols = Math.max(1, Math.floor(el.clientWidth / CELL));
+      const rows = Math.min(MAX_ROWS, Math.floor(n / cols));
+      full.style.width = `${cols * CELL}px`;
+      full.style.height = `${rows * CELL}px`;
+      last.style.width = `${rows === MAX_ROWS ? 0 : (n % cols) * CELL}px`;
+      num.textContent = n.toLocaleString('en-US');
+    };
+    const reserve = (n: number) => {
+      draw(n);
+      el.style.minHeight = '';
+      el.style.minHeight = `${el.offsetHeight}px`;
+    };
+
+    let total = now();
+    reserve(total);
+    let done = false;
+    const near = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      total = now();
+      reserve(total);
+    }, { rootMargin: '0px 0px 400px 0px' });
+    near.observe(el);
+
+    const seen = new IntersectionObserver((es) => {
+      if (done || !es.some((e) => e.isIntersecting)) return;
+      done = true;
+      seen.disconnect();
+      if (still) return;
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, Math.max(0, (t - t0) / 1400));
+        draw(Math.max(1, Math.round(total * k)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, { threshold: 0.6 });
+    seen.observe(el);
+
+    let width = el.clientWidth;
+    addEventListener('resize', () => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      reserve(total);
+    });
+  });
+</script>
+
+<style>
+  .sofar { margin: 0 0 1.6rem; }
+  .sofar-full, .sofar-last {
+    height: 8px;
+    margin-left: -2px; /* the pattern starts with its gap */
+    background: conic-gradient(from 90deg at 2px 2px, var(--accent) 90deg, transparent 0) 0 0 / 8px 8px;
+  }
+  .sofar p { margin: 0.7rem 0 0; font-size: var(--step--1); color: var(--ink-2); }
+  .sofar strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+</style>

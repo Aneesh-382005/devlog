@@ -6,7 +6,7 @@ import Toc from '@/components/site/Toc.astro';
 import ReadingProgress from '@/components/site/ReadingProgress.astro';
 import Comments from '@/components/site/Comments.astro';
 import { mdxComponents } from '@/components/mdx';
-import { getDevlogs, postUrl, readingMinutes, buildToc, type Devlog } from '@/lib/posts';
+import { getDevlogs, postUrl, readingMinutes, buildToc, formatDate, type Devlog } from '@/lib/posts';
 import { projectInfo, projectSlug } from '@/data/projects';
 
 export async function getStaticPaths() {
@@ -40,11 +40,11 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
 
     <article class="post">
       <header class="post-head">
-        <h1><span class="prompt" aria-hidden="true">$ </span><span class="cursor">{d.title}</span></h1>
+        <h1>{d.title}</h1>
         {d.workingTitle && <p class="label wt">working title</p>}
-        {d.subtitle && <p class="subtitle"><span class="prompt" aria-hidden="true"># </span>{d.subtitle}</p>}
+        {d.subtitle && <p class="subtitle">{d.subtitle}</p>}
         <p class="meta">
-          <time datetime={d.date.toISOString()}>{d.date.toISOString().slice(0, 10)}</time>
+          <time datetime={d.date.toISOString()}>{formatDate(d.date, 'long')}</time>
           <span>{minutes} min read</span>
           {d.repo && <a href={d.repo}>source</a>}
           {d.draft && <span class="tag t-bug">draft</span>}
@@ -60,7 +60,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
       </div>
 
       <ul class="tags" aria-label="Project and tags">
-        <li><a href={`/projects/${pslug}/`}>~/devlog/{project.name}</a></li>
+        <li><a href={`/projects/${pslug}/`}>{project.name}</a></li>
         {d.tags.map((t) => <li><a href={`/tags/${t}/`}>#{t}</a></li>)}
       </ul>
 
@@ -94,7 +94,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
   .post-shell {
     --aside-w: 13rem;
     --aside-gap: 3rem;
-    max-width: 82rem;
+    max-width: calc(var(--page) + 2 * var(--gutter));
     margin-inline: auto;
     padding: 2.5rem var(--gutter) 0;
     display: grid;
@@ -111,7 +111,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
   /* one column for prose and figures alike, so the right edge lines up */
   .post { min-width: 0; width: 100%; max-width: var(--measure); font-size: var(--step-0); }
 
-  .post-head { margin-bottom: 2.4rem; font-family: var(--font-mono); }
+  .post-head { margin-bottom: 2.4rem; }
   h1 {
     font-family: var(--font-display);
     font-weight: 600;
@@ -123,7 +123,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
   }
   .wt { margin: 0 0 0.4rem; }
   .subtitle { font-size: 0.95rem; color: var(--ink-2); margin: 0 0 0.9rem; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; margin: 0; font-size: var(--step--1); color: var(--ink-2); }
   .meta a { color: var(--ink-2); }
   /* the opening line: bigger than body text, in the reading face */
   .hook {

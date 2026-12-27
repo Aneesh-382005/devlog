@@ -5,8 +5,7 @@ import { SITE } from '@/site.config.mjs';
 
 <Base title="About" description="Who writes this devlog, and how it's built." noindex>
   <div class="page">
-    <p class="kicker">~/devlog/about</p>
-    <h1><span class="prompt" aria-hidden="true">$ </span><span class="cursor">whoami</span></h1>
+    <h1>About</h1>
     <div class="prose">
       <p>I'm Aneesh Grover. I build things on the side, break them, and write down what happened here. The rest of what I do lives on my <a href={SITE.author.url}>portfolio</a> and on <a href={`https://github.com/${SITE.author.github}`}>GitHub</a>.</p>
       <h2>How this site works</h2>
@@ -18,8 +17,7 @@ import { SITE } from '@/site.config.mjs';
 </Base>
 
 <style>
-  .page { max-width: 60rem; margin-inline: auto; padding: 3rem var(--gutter) 0; }
-  .kicker { margin: 0 0 0.8rem; color: var(--accent); font-family: var(--font-mono); font-size: 0.85rem; }
+  .page { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding: 3rem var(--gutter) 0; }
   h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); margin: 0 0 1.5rem; }
   .prose { max-width: var(--measure); }
 </style>

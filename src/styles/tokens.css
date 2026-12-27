@@ -1,8 +1,8 @@
 /* Type, space and motion. Colors live in src/styles/skins/. */
 :root {
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-display: var(--font-mono);
-  --font-label: var(--font-mono);
+  --font-display: 'Title Plus', 'Anybody Variable', 'Anybody', ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-body);
   --font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
 
   /* type scale: ~1.25 ratio, fluid at the top end */
@@ -17,6 +17,10 @@
   --gutter: 16px;
   /* the reading column: about 65-72 characters of body text at desktop size */
   --measure: 41rem;
+  /* header, footer and every page share these outer edges (contents + column + aside) */
+  --page: 73rem;
+  /* one height for every button; 44px on touch screens */
+  --ctl-h: 2.5rem;
   --line: 1.5px;
   --radius: 4px;
   --radius-lg: 10px;
@@ -26,4 +30,7 @@
 }
 @media (min-width: 720px) {
   :root { --gutter: 32px; --step-0: 1.1875rem; }
+}
+@media (pointer: coarse) {
+  :root { --ctl-h: 2.75rem; }
 }
