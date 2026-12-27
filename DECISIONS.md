@@ -12,7 +12,7 @@
 - The little square pictures are real data from each note, not decoration.
 - Every button is the same height, and its width comes from its label.
 - Phones get their own layout for wide charts, so nothing scrolls sideways.
-- If your system asks for less motion, the animations stay off.
+- If your system is set to less motion, the animations stay off.
 
 ## The writing
 

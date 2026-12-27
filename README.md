@@ -2,7 +2,7 @@
 
 Notes from things I build.
 
-**Read it at [devlog.aneeshgrover.me](https://devlog.aneeshgrover.me).** You can poke at the diagrams, and the Run buttons call my actual MCP server, [folio.mcp](https://github.com/Aneesh-382005/folio.mcp).
+**Read it at [devlog.aneeshgrover.me](https://devlog.aneeshgrover.me).** You can poke at the diagrams, and the Run buttons call my MCP server, [folio.mcp](https://github.com/Aneesh-382005/folio.mcp).
 
 It's made with [Astro](https://astro.build) and MDX, and lives on Cloudflare Workers.
 

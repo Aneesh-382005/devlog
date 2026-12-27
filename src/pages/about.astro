@@ -3,15 +3,13 @@ import Base from '@/layouts/Base.astro';
 import { SITE } from '@/site.config.mjs';
 ---
 
-<Base title="About" description="Who writes this devlog, and how it's built." noindex>
+<Base title="About" description="Hey, this is Aneesh. I like engineering and building stuff, and I write about some of it here.">
   <div class="page">
     <h1>About</h1>
     <div class="prose">
-      <p>I'm Aneesh Grover. I build things on the side, break them, and write down what happened here. The rest of what I do lives on my <a href={SITE.author.url}>portfolio</a> and on <a href={`https://github.com/${SITE.author.github}`}>GitHub</a>.</p>
-      <h2>How this site works</h2>
-      <p>Posts are MDX files in a Git repo. Astro turns them into static HTML at build time, and Cloudflare serves the result. The diagrams and widgets are small components that only ship JavaScript to the pages that use them. The source is at <a href={`https://github.com/${SITE.sourceRepo}`}>github.com/{SITE.sourceRepo}</a>.</p>
-      <h2>Feeds</h2>
-      <p><a href="/rss.xml">RSS</a> for readers, and a <a href="/feed.json">JSON Feed</a> for programs, including my own MCP server someday.</p>
+      <p>Hey, this is Aneesh.</p>
+      <p>I like engineering and building stuff, and I write about some of it here.</p>
+      <p>Most of my work is <a href={`https://github.com/${SITE.author.github}`}>open</a>, and so is <a href={`https://github.com/${SITE.sourceRepo}`}>this site</a>.</p>
     </div>
   </div>
 </Base>

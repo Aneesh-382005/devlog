@@ -3,8 +3,9 @@ import { hueClass, type TocItem } from '@/lib/posts';
 
 interface Props {
   items: TocItem[];
-  /** 'rail' = sticky sidebar on wide screens, 'inline' = collapsible block on narrow ones */
-  variant: 'rail' | 'inline';
+  /** 'rail' = sticky sidebar on wide screens, 'inline' = collapsible block on narrow ones,
+      'bar' = note numbers along the bottom of a phone, shown from the first note on */
+  variant: 'rail' | 'inline' | 'bar';
 }
 const { items, variant } = Astro.props;
 ---
@@ -24,6 +25,12 @@ const { items, variant } = Astro.props;
             </li>
           ))}
         </ol>
+      </nav>
+    ) : variant === 'bar' ? (
+      <nav class="toc-bar" aria-label="Notes" data-toc-bar>
+        {items.filter((it) => it.kind === 'note').map((it) => (
+          <a href={`#${it.id}`} class={hueClass(it.n!)} aria-label={`Note ${it.n}, ${it.text}`}>{String(it.n).padStart(2, '0')}</a>
+        ))}
       </nav>
     ) : (
       <details class="toc toc-inline">
@@ -50,6 +57,7 @@ const { items, variant } = Astro.props;
   if (nav) {
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
     const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const bar = document.querySelector<HTMLElement>('[data-toc-bar]');
     const compute = () => {
       const line = innerHeight * 0.33;
       let idx = -1;
@@ -59,6 +67,11 @@ const { items, variant } = Astro.props;
       links.forEach((a, i) => {
         a.classList.toggle('target-current', i === idx);
         if (i === idx) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+      bar?.toggleAttribute('data-on', idx >= 0);
+      bar?.querySelectorAll('a').forEach((a) => {
+        if (a.hash === links[idx]?.hash) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
       });
     };
@@ -92,5 +105,24 @@ const { items, variant } = Astro.props;
   .toc-inline summary::before { content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.15em; border: solid var(--accent); border-width: 0 1.5px 1.5px 0; rotate: -45deg; vertical-align: 0.12em; transition: transform var(--dur) var(--ease-out); }
   .toc-inline[open] summary::before { transform: rotate(90deg); }
   .toc-inline summary:hover { color: var(--accent); }
+  .toc-bar { display: none; }
+  @media (max-width: 760px) and (min-height: 521px) {
+    :global(body:has(.toc-bar)) { padding-bottom: calc(3.6rem + env(safe-area-inset-bottom)); }
+    .toc-bar {
+      display: flex; gap: 0.4rem; position: fixed; inset: auto 0 0; z-index: 20;
+      padding: 0.4rem var(--gutter) calc(0.4rem + env(safe-area-inset-bottom));
+      background: var(--bg); border-top: 1px solid var(--edge);
+      visibility: hidden; transform: translateY(100%);
+      transition: transform var(--dur) var(--ease-out), visibility var(--dur);
+    }
+    .toc-bar[data-on] { visibility: visible; transform: none; }
+    .toc-bar a {
+      flex: 1; display: grid; place-items: center; min-height: 44px;
+      border: 1px solid transparent; border-radius: var(--radius);
+      color: var(--accent); font-family: var(--font-mono); font-weight: 600; text-decoration: none;
+    }
+    .toc-bar a[aria-current] { background: var(--accent); color: var(--mark-ink); }
+    @media (prefers-reduced-motion: reduce) { .toc-bar { transition: none; } }
+  }
   .toc-inline ol { padding: 0.3rem 0 0.4rem; border-left: 1px dashed var(--edge); margin-left: 0.3rem; }
 </style>

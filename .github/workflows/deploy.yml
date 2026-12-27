@@ -1,6 +1,6 @@
 # Build on every push and PR. Deploy main to Cloudflare (Workers static assets)
 # only when the repository variable DEPLOY_ENABLED is "true", so this stays
-# inert until the secrets below exist. Setup steps are in README.md "Deploy".
+# inert until the secrets below exist.
 #
 # Secrets:   CLOUDFLARE_API_TOKEN   (template: "Edit Cloudflare Workers")
 #            CLOUDFLARE_ACCOUNT_ID

@@ -74,6 +74,7 @@ const ogImage = existsSync(new URL(`../../../public/${ogFile}`, import.meta.url)
       )}
     </article>
   </div>
+  <Toc items={toc} variant="bar" />
   <script>
     // One ~1 s glow on the first widget's primary button, the first time it
     // scrolls fully into view. Once per page load; never with reduced motion.

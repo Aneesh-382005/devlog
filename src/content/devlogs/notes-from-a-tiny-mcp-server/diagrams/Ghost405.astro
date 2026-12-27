@@ -5,8 +5,8 @@ interface Props { mode: 'before' | 'after' }
 const { mode } = Astro.props;
 const before = mode === 'before';
 const label = before
-  ? 'Before: the client sends GET /mcp asking for an event stream, the Worker answers 200 with JSON, and the client likely reconnects in a loop.'
-  : 'After: the Worker answers 405 with Allow: POST, and the client stops asking. POST tool calls keep working.';
+  ? 'Before: the client sends GET /mcp to open an event stream, the Worker answers 200 with JSON, and the client likely reconnects in a loop.'
+  : 'After: the Worker answers 405 with Allow: POST, and the client stops sending GETs. POST tool calls keep working.';
 ---
 
 <div class="g405-wide">
@@ -23,7 +23,7 @@ const label = before
     ) : (
       <>
         <Wire from={[560, 120]} to={[200, 120]} dashed tone="ok" label="405 Method Not Allowed, Allow: POST" labelBelow />
-        <Txt x={20} y={196} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
+        <Txt x={20} y={196} kind="mono" tone="ok">no stream here, so it stops</Txt>
         <Txt x={20} y={216} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
       </>
     )}
@@ -50,7 +50,7 @@ const label = before
         <Wire from={[76, 232]} to={[76, 60]} dashed tone="ok" />
         <Txt x={100} y={170} kind="mono" tone="ok">405 Method Not Allowed</Txt>
         <Txt x={100} y={188} kind="mono" tone="ok">Allow: POST</Txt>
-        <Txt x={10} y={312} kind="mono" tone="ok">no stream here, so it stops asking</Txt>
+        <Txt x={10} y={312} kind="mono" tone="ok">no stream here, so it stops</Txt>
         <Txt x={10} y={330} kind="mono" tone="dim">POST /mcp tools/call still works</Txt>
       </>
     )}
