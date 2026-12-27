@@ -26,7 +26,7 @@ const code = entry.kind === 'tool' || entry.kind === 'code';
 const def = entry.def.charAt(0).toUpperCase() + entry.def.slice(1);
 ---
 
-<span class="term-wrap"><button type="button" class:list={['term', { 'term-code': code }]} data-term={t} aria-describedby={id} aria-expanded="false" aria-controls={id}>{code ? <code set:html={text} /> : <Fragment set:html={text} />}</button><span class="term-pop" id={id} popover="manual" role={entry.href ? undefined : 'tooltip'} data-term-pop><span class="term-name">{entry.term}</span> <span class="term-def">{def}</span>{entry.href && <> <a class="term-more" href={entry.href} target="_blank" rel="noopener">read more<span class="sr-only"> about {entry.term} (opens in a new tab)</span></a></>}</span></span>
+<span class="term-wrap"><button type="button" class:list={['term', { 'term-code': code }]} data-term={t} aria-describedby={id} aria-expanded="false" aria-controls={id}>{code ? <code set:html={text} /> : <Fragment set:html={text} />}</button><span class="term-pop" id={id} popover="manual" role={entry.href ? undefined : 'tooltip'} data-term-pop><span class="term-name">{entry.term}</span> <span class="term-def">{def}</span>{entry.href && <> <a class="term-more" href={entry.href} target="_blank" rel="noopener">read more<span class="sr-only"> about {entry.term} (opens in a new tab)</span></a></>}</span></span><!--term-end-->
 
 <script>
   const SUPPORTS = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
@@ -60,7 +60,8 @@ const def = entry.def.charAt(0).toUpperCase() + entry.def.slice(1);
       const btn = wrap.querySelector<HTMLElement>('[data-term]');
       if (!btn) return;
       const key = btn.dataset.term!;
-      if (seen.has(key)) wrap.replaceWith(...btn.childNodes);
+      // keep the punctuation that src/middleware.ts moved inside the wrapper
+      if (seen.has(key)) wrap.replaceWith(...btn.childNodes, ...[...wrap.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE));
       else seen.add(key);
     });
   });

@@ -2,7 +2,7 @@
 title: Notes from a tiny MCP server
 hook: Someone (or something) was sending requests to my server four times a second.
 date: 2026-11-08
-summary: Small problems from building folio.mcp, an MCP server on one Cloudflare Worker, and the small fix behind each one.
+summary: Problems from building folio.mcp, an MCP server on one Cloudflare Worker, and the fix behind each one.
 project: folio.mcp
 repo: https://github.com/Aneesh-382005/folio.mcp
 discuss: Aneesh-382005/folio.mcp
@@ -19,27 +19,25 @@ import SoFar from './widgets/SoFar.astro';
 
 export const REPO = 'https://github.com/Aneesh-382005/folio.mcp';
 
-folio.mcp is a tiny MCP server. MCP (Model Context Protocol) is an open standard that lets AI apps call outside tools, so any assistant with an <Term t="mcp-client">MCP client</Term>, like Claude, ChatGPT or Cursor, can connect to it and use its four tools: my profile links, my recent GitHub work (public repos pushed in the last 12 months, plus my recent PRs), details on a specific repo, and a way to send me a message.
+folio.mcp is a tiny MCP server. MCP (Model Context Protocol) is an open standard that lets clients call outside tools, so any <Term t="mcp-client">MCP client</Term>, like Claude, Cursor, ChatGPT or this page, can use folio.mcp's four tools: my profile links, my recent public repos and PRs, details on a specific repo, and a way to send me a message.
 
 Ask your assistant "what has Aneesh been working on?" and it calls the server, which calls GitHub. The tools were designed around questions like that, the kind a recruiter might ask. (I doubt many recruiters are adding an MCP connector just to ask about me. If you're one of them: hi.)
 
-The server runs on the <Term t="worker">Cloudflare Workers</Term> free plan: 100,000 requests a day and 10 ms of CPU per request. So once the core tools worked, the goal was making it faster and lighter. But I also hit a lot of incidents along the way, and each one turned out to be a small system design lesson.
-
-Starting with a self-inflicted one.
+The server runs on the <Term t="worker">Cloudflare Workers</Term> free plan: 100,000 requests a day and 10 ms of <Term t="cpu-time">CPU time</Term> per request. So once the core tools worked, the goal was making it faster and lighter. But I also hit a lot of incidents along the way, and each one turned out to be a small system design lesson.
 
 <Note id="four-requests" title="Four requests a second" tech="HTTP 405" strip="###########o..../###########...../###########...../###########....." commit="3bf29f5" repo={REPO}>
 
-Right after listing the server on <Term t="smithery">Smithery</Term>, I checked the Cloudflare dashboard like I usually do. It showed a lot more requests than normal. I thought they were Smithery's initial requests, the kind that come in when a new server gets added. Then I thought it might be a bot hitting the server over and over. So I ran <Term t="wrangler-tail" /> to look at the requests. They were `GET /mcp`, about four every second.
+Right after listing the server on <Term t="smithery">Smithery</Term>, I checked the Cloudflare dashboard. It showed a lot more requests than normal. I first thought they were Smithery's initial requests, the kind that come in when a new server gets added. But they kept coming, so I started suspecting some rogue bot that had found the server through Smithery's public API. I ran <Term t="wrangler-tail" /> to look at the requests. They were `GET /mcp`, about four every second.
 
 <SoFar />
 
 It wasn't Smithery or a bot. It was me.
 
-A couple of days earlier, I'd changed `GET /mcp` to return a small JSON with a `200 OK`, so the URL looked nice in a browser.
+A couple of days earlier, I'd changed `GET /mcp` to return a small JSON with a <Term t="200">200 OK</Term>, so the URL looked nice in a browser.
 
-But MCP clients don't send that GET to read a page. Tool calls are POST requests. The GET was how a client opened a <Term t="stream">stream</Term>, a connection that stays open so the server can send messages to the client whenever it needs to. This server never needs that.
+But MCP clients don't send that GET to read a page. Tool calls are <Term t="post">POST</Term> requests. The GET was how a client opened a <Term t="stream">stream</Term>, which this server never needs.
 
-The MCP spec at the time gave the server two ways to answer that GET. It could open the stream, or it could reply <Term t="405">405 Method Not Allowed</Term>, which means there's no stream here. A `200` with JSON was neither. My guess is the client took it as a stream that opened and closed right away, so it reconnected, again and again.
+The MCP spec at the time gave the server two ways to answer that GET. It could open the stream, or it could reply <Term t="405">405 Method Not Allowed</Term>. A `200` with JSON was neither. My guess is the client took it as a stream that opened and closed right away, so it reconnected, again and again.
 
 <Replay
   handoff
@@ -55,7 +53,7 @@ The MCP spec at the time gave the server two ways to answer that GET. It could o
   <div slot="after"><Ghost405 mode="after" /></div>
 </Replay>
 
-So now, a GET that asks for a stream gets a `405` with <Term t="allow-post" />. Browsers still get the JSON. And those repeated requests stopped. Three weeks later, a new MCP spec dropped the GET stream, and a 405 is now the answer it asks for.
+Now, if a GET asks for a stream, the server answers `405` with <Term t="allow-post" />. A browser opening the same URL still gets the JSON. And those repeated requests stopped. Three weeks later, a new MCP spec dropped the GET stream, and a 405 is now the answer it asks for.
 
 <Probe label="The code" kind="code">
 
@@ -73,15 +71,15 @@ The cause was [`642518f`](https://github.com/Aneesh-382005/folio.mcp/commit/6425
 
 </Probe>
 
-<Key>For clients that are automated, a status code decides the next course of action. A wrong one in the wrong place can send the client's logic into a loop.</Key>
+<Key>To an automated client, a status code is an instruction. The wrong one can send it into a loop.</Key>
 
 </Note>
 
 <Note id="not-twice" title="Not fetching GitHub for the same thing twice" tech="KV, ETags, stale-while-revalidate" strip="#.............../#.............../#.............../#..o..o..o..o..o" commit="be55442" repo={REPO}>
 
-The server shows live GitHub activity, but it doesn't need real-time updates, and GitHub limits its API to 60 requests an hour without a GitHub token and 5,000 with one. So results are cached in <Term t="kv">KV</Term> with a <Term t="ttl">TTL</Term>, 15 minutes for recent work and an hour for repo detail. Once a result is stale, the server still answers from KV and refreshes it in the background.
+The server shows live GitHub activity, but it doesn't need real-time updates, and GitHub limits its API to 60 requests an hour without a <Term t="github-token">GitHub token</Term> and 5,000 with one. So results are cached in <Term t="kv">KV</Term> with a <Term t="ttl">TTL</Term>. Once a result is stale, the server still answers from KV and <Term t="swr">refreshes it in the background</Term>.
 
-When a TTL ran out, the server downloaded everything again, even if nothing had changed. So REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub replies <Term t="304">304</Term> with no body, which doesn't count against the rate limit when you use a token.
+When a TTL ran out, the server downloaded everything again, even if nothing had changed. So REST responses are now saved with their <Term t="etag">ETag</Term>. Once a saved response is 5 minutes old, the server sends the ETag back and asks GitHub if anything changed. If not, GitHub responds with a <Term t="304">304</Term> and no body, which doesn't count against the rate limit when you use a token.
 
 <Scrubber
   hint="drag the time"
@@ -106,12 +104,10 @@ When a TTL ran out, the server downloaded everything again, even if nothing had 
 />
 
 <Stats>
-  <Stat value={0.1} from={2.29} decimals={2} unit="s" label="get_repo_detail, from the cache" note="2.29 s uncached, same call (Nov 6)" />
+  <Stat value={0.28} from={1.14} decimals={2} unit="s" label="get_repo_detail, from the cache" note="1.14 s uncached (Nov 6). Note 03 lets you time it." />
 </Stats>
 
-If KV itself fails, the server treats it as a cache miss and goes to GitHub instead of erroring.
-
-<Probe label="Step through one request" kind="step-through" primary>
+<Probe label="Follow this page's call" kind="step-through" primary>
   <Sequence
     title="One get_recent_work call, step by step"
     width={720}
@@ -173,13 +169,11 @@ if (response.status === 304 && cached) {   // unchanged: reuse the body
 
 <Note id="fewer-calls" title="From 4 + N calls to 2" tech="GraphQL, Promise.all" strip="#.o............./#.o..........#../#.o..........#../#.o............." commit="6364775" repo={REPO}>
 
-Without a token, recent work uses <Term t="rest">REST</Term>: one call for my repos, one for my orgs, one per org, plus events and a PR search. That's 4 plus however many orgs I'm a part of. With a token, it's one <Term t="graphql">GraphQL</Term> query for repos and PRs, plus one call for events that runs at the same time.
+Without a token, <Term t="get_recent_work" /> makes 4 <Term t="rest">REST</Term> calls plus one per public org I'm in. With a token, it's one <Term t="graphql">GraphQL</Term> query for repos and PRs, plus one call for events that runs at the same time.
 
 <FanOut />
 
-Calls that don't depend on each other run at the same time with <Term t="promise-all" />, like a repo's README, languages and file tree. On Workers, waiting on a fetch doesn't count as <Term t="cpu-time">CPU time</Term>, so this makes answers faster but doesn't save CPU.
-
-<Key>The cache is what saves work.</Key>
+Calls that don't depend on each other, like a repo's README, languages and file tree, run at the same time with <Term t="promise-all" />. That takes about 0.2 s instead of 0.6 s.
 
 <RunTool tool="get_repo_detail" args={{ owner: 'Aneesh-382005', repo: 'folio.mcp', detail_level: 'deep' }} />
 
@@ -187,27 +181,25 @@ Calls that don't depend on each other run at the same time with <Term t="promise
 
 <Note id="messages" title="Letting people message me (but not spam me)" tech="Durable Objects, token bucket" strip="................/##.##.##.oo.oo../##.##.##.oo.oo../................" commit={['4d65ab7', '93f3ed1']} repo={REPO}>
 
-<Term t="send_message" /> lets anyone's assistant email me through <Term t="resend">Resend</Term>. I wanted that, but I didn't want an agent stuck in a loop filling my inbox. So every field has a length limit, everything is <Term t="html-escaped">HTML-escaped</Term> so nobody can put markup in my inbox, and each network gets a small bucket of 3 messages that refills one every 8 hours.
+<Term t="send_message" /> lets anyone's assistant email me through <Term t="resend">Resend</Term>. I wanted that, but I didn't want an agent stuck in a loop filling my inbox. So each network gets a small <Term t="token-bucket">bucket</Term> of 3 messages that refills one every 8 hours.
 
 <RateLimit />
 
-The IP comes from <Term t="cf-connecting-ip" />, a header Cloudflare sets itself. An early version fell back to <Term t="x-forwarded-for" />, which anyone can fake, so that's gone.
+The IP comes from <Term t="cf-connecting-ip" />. It used to fall back to <Term t="x-forwarded-for" />, which anyone can fake, so that's gone.
 
-The first version counted messages in KV. KV can't read and update a count in one step, so a few sends at the same time could all read the same count. In a test, 10 sends at once from one IP all got through. Now each network gets its own <Term t="durable-object">Durable Object</Term>, which finishes one request's read and write before it starts the next, so 10 at once lets exactly 3 through. A network is one IPv4 address, or an IPv6 /64, since one person usually controls the whole block.
+The first version counted messages in KV. KV can't read and update a count in one step, so a few sends at the same time could all read the same count. In a test, 10 sends at once from one IP all got through. Now each network gets its own <Term t="durable-object">Durable Object</Term>, which finishes one request's read and write before it starts the next, so 10 at once lets exactly 3 through. A network is one IPv4 address or one <Term t="ipv6-64">IPv6 /64</Term>.
 
-Some people send nice messages without a reply-to email, so I can't answer them. The tool only asks for an email if they want a reply.
+Some people send nice messages without a reply-to email, so I can't answer them. Now the tool tells them that before it sends.
 
 </Note>
 
 <Note id="same-thing" title="content vs structuredContent" strip="###.##...###.##./#.####...#.####./##.#.#...##.#.#./####.#...####.#." commit="2793013" repo={REPO}>
 
-An MCP tool result has two slots, <Term t="content" /> (text) and <Term t="structured-content" /> (JSON). Both arrive in the same response, but clients don't agree on which one they pass to the model. When I tested, Claude only used structuredContent, while ChatGPT seemed to use both.
+An MCP tool result has two slots, <Term t="content" /> (text) and <Term t="structured-content" /> (JSON). Both arrive in the same response, but clients don't agree on which one they pass to the model. When I tested, Claude only used structuredContent, while ChatGPT seemed to use both. So the text I'd written into content never reached Claude.
 
 <ClientSwitch />
 
-<Key>So now both are built from the same object, and a test checks they match.</Key>
-
-The [MCP spec](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content) suggests the same thing. If a tool returns structuredContent, it should also put the same JSON in content.
+Now both slots carry the same JSON, which is what the [MCP spec](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) recommends.
 
 <RunTool tool="get_profile" checkSame />
 
@@ -215,7 +207,9 @@ The [MCP spec](https://modelcontextprotocol.io/specification/2025-11-25/server/t
 
 ## Try it
 
-That's every optimization I've made so far, and I've kind of hit a wall on what else to do. Which is the reason this post exists. If you see something I missed, or would've done it differently, I'd like to hear it.
+That's most of what I've changed so far, and I've kind of hit a wall on what else to do. Which is the reason this post exists.
+
+<p class="ask">If you see something I missed, I'd like to hear it.</p>
 
 <TalkLinks repo="Aneesh-382005/folio.mcp" />
 

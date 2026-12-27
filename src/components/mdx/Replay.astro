@@ -37,7 +37,7 @@ for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.s
 ---
 
 <div class="rp-wrap" data-replay data-mode={start} data-frozen={frozen} data-modes={JSON.stringify(modes)}>
-  {handoff && <p class="handoff"><button type="button" class="go" data-mode-btn={primary.id} aria-pressed="false">{primary.action}</button></p>}
+  {handoff && <p class="handoff rp-modes">{modes.map((m) => <button type="button" class="go" data-mode-btn={m.id} data-on={m.id === start ? '' : undefined} aria-pressed="false">{m.action}</button>)}</p>}
   <Plate hint={hint} title={title} caption={caption} class="replay">
     {Object.keys(slotHtml).length > 0 && (
       <div class="rp-stage">
@@ -52,7 +52,7 @@ for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.s
 
     <div class="ctl-row rp-ctl">
       {!handoff && <button type="button" class="go" data-mode-btn={primary.id} aria-pressed="false">{primary.action}</button>}
-      {others.map((m) => <button type="button" class="quiet" data-mode-btn={m.id} aria-pressed="false">{m.action}</button>)}
+      {!handoff && others.map((m) => <button type="button" class="quiet" data-mode-btn={m.id} aria-pressed="false">{m.action}</button>)}
       <p class="rp-meter readout">
         <output class="rp-count" data-count aria-live="off">0</output> {counterLabel}<span class="rp-rate" data-rate></span>
       </p>
@@ -92,7 +92,10 @@ for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.s
       statusEl.textContent = mode.status ?? '';
       fig.style.setProperty('--rp-tone', `var(--${mode.tone === 'ok' ? 'ok' : mode.tone === 'bad' ? 'bad' : 'ink'})`);
       fig.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== mode.id));
-      fig.querySelectorAll<HTMLButtonElement>('[data-mode-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode.id)));
+      fig.querySelectorAll<HTMLButtonElement>('[data-mode-btn]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode.id));
+        b.toggleAttribute('data-on', b.dataset.modeBtn === mode.id);
+      });
       acc = 0; idleAcc = 0;
       // A mode's one-off line prints once, when you switch to it.
       if (mode.once) { push(mode.once, `t-${mode.tone}`); bump(); }
@@ -148,6 +151,9 @@ for (const m of modes) if (Astro.slots.has(m.id)) slotHtml[m.id] = await Astro.s
   /* the hand-off: the button hangs off the end of the paragraph above, then the figure */
   .prose .handoff { margin: 0; }
   .prose .handoff + .plate { margin-top: 1rem; }
+  .rp-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .rp-modes .go:not([data-on]) { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .rp-modes .go:not([data-on]):hover { background: var(--accent-soft); }
   .rp-stage { display: grid; }
   .rp-panel { grid-area: 1 / 1; min-width: 0; }
   .rp-panel[hidden] { display: block; visibility: hidden; }

@@ -9,7 +9,7 @@ import { SITE_URL } from '@/site.config.mjs';
 const SITE_HOST = new URL(SITE_URL).host;
 const A_TAG = /<a\b[^>]*>/gi;
 const SHORT_CODE = /<code(\s[^>]*)?>([^<]{1,24})<\/code>/g;
-const TERM_END = /(<\/button>)(<span class="term-pop"[\s\S]*?<\/span><\/span>(?:<\/span>)?)([,.:;)]+)/g;
+const TERM_END = /(<\/button>)(<span class="term-pop"(?:(?!<!--term-end-->)[\s\S])*)<!--term-end-->([,.:;)]*)/g;
 
 function nowrap(tag: string, attrs = '', text: string): string {
   if (/\bclass="/.test(attrs)) return tag.replace(/\bclass="/, 'class="nb ');

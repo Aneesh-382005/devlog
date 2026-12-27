@@ -1,3 +1,4 @@
+import { glossary } from '@/data/glossary';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Devlog = CollectionEntry<'devlogs'>;
@@ -22,19 +23,41 @@ export function formatDate(d: Date, style: 'iso' | 'long' = 'iso'): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** Words / 230, prose only: closed drawers (<Probe>) and code blocks don't count. */
 export function readingMinutes(body = ''): number {
-  const words = stripMdx(body).split(/\s+/).filter(Boolean).length;
+  const prose = body.replace(/<Probe\b[\s\S]*?<\/Probe>/g, '').replace(/^```[\s\S]*?^```/gm, '');
+  const words = stripMdx(prose).split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 230));
 }
 
+/** Index just past the JSX tag that starts at `i`, skipping any > inside quotes, templates or {...}. */
+function tagEnd(s: string, i: number): number {
+  let depth = 0, quote = '';
+  for (let j = i + 1; j < s.length; j++) {
+    const c = s[j];
+    if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'" || c === '`') quote = c;
+    else if (c === '{') depth++;
+    else if (c === '}') depth--;
+    else if (c === '>' && depth === 0) return j + 1;
+  }
+  return s.length;
+}
+
 export function stripMdx(body = ''): string {
-  return body
-    .replace(/^\s*(import|export)\s.*$/gm, '')
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-    .replace(/<\/?[A-Z][\w.]*(?:\s(?:[^>"'{}]|"[^"]*"|'[^']*'|\{[^{}]*\})*)?\/?>/g, '')
-    .replace(/<\/?[a-z][^>]*>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const src = body.replace(/^\s*(import|export)\s.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+  const token = /^```[\s\S]*?^```|`[^`\n]*`|<\/?[A-Za-z]/gm;
+  let out = '', at = 0, m: RegExpExecArray | null;
+  while ((m = token.exec(src))) {
+    out += src.slice(at, m.index);
+    if (m[0][0] === '`') { out += m[0]; at = token.lastIndex; continue; }
+    at = tagEnd(src, m.index);
+    const tag = src.slice(m.index, at);
+    const key = tag.match(/^<Term\s+t="([^"]+)"\s*\/>$/)?.[1];
+    if (key) out += glossary[key]?.term ?? '';
+    token.lastIndex = at;
+  }
+  return (out + src.slice(at)).replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export interface NoteRef {

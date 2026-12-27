@@ -7,13 +7,19 @@ export interface GlossaryEntry {
 }
 
 export const glossary: Record<string, GlossaryEntry> = {
-  "mcp-client": { term: "MCP client", def: "the part of an AI app that connects to MCP servers and calls their tools.", href: "https://modelcontextprotocol.io/docs/learn/client-concepts" },
+  "mcp-client": { term: "MCP client", def: "the part of an app, like Claude or Cursor, that connects to MCP servers and calls their tools.", href: "https://modelcontextprotocol.io/docs/learn/client-concepts" },
   "smithery": { term: "Smithery", def: "a directory where people list and find MCP servers.", href: "https://smithery.ai/" },
   "wrangler-tail": { term: "wrangler tail", def: "Cloudflare's command that streams a Worker's live logs to your terminal.", kind: "code", href: "https://developers.cloudflare.com/workers/wrangler/commands/workers/#tail" },
   "stream": { term: "stream", def: "a connection that stays open so the server can keep sending messages over it (Server-Sent Events).", href: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" },
   "405": { term: "405", def: "HTTP \"Method Not Allowed\". Here it tells the client there's no stream at this URL.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405" },
   "allow-post": { term: "Allow: POST", def: "a header that comes with a 405 and says which method does work. Here, POST.", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow" },
   "worker": { term: "Cloudflare Workers", def: "small programs that Cloudflare runs when a request comes in. There's no server to set up or keep running.", href: "https://developers.cloudflare.com/workers/" },
+  "post": { term: "POST", def: "the HTTP method for sending data to a server. A GET only asks for something, like when a browser opens a page.", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/POST" },
+  "200": { term: "200 OK", def: "the HTTP status for \"that worked, here's your answer\".", kind: "code", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200" },
+  "github-token": { term: "GitHub token", def: "a key the server sends with each request so GitHub knows whose it is. GitHub gives known callers a higher limit.", href: "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api" },
+  "swr": { term: "stale-while-revalidate", def: "answer right away with the saved copy, then fetch a new one for next time. Nobody waits on GitHub.", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#stale-while-revalidate" },
+  "token-bucket": { term: "token bucket", def: "a way to limit how often something happens. Each message takes a token, tokens come back slowly, and an empty bucket means wait.", href: "https://en.wikipedia.org/wiki/Token_bucket" },
+  "ipv6-64": { term: "IPv6 /64", def: "a block of IPv6 addresses that usually belongs to one home or one person. Counting each address on its own would let them send from a new one every time." },
   "kv": { term: "KV", def: "Cloudflare's key-value store. The server saves results there so it doesn't have to ask GitHub every time.", href: "https://developers.cloudflare.com/kv/" },
   "ttl": { term: "TTL", def: "time to live. How long a saved result counts as fresh before the server gets a new one." },
   "etag": { term: "ETag", def: "a fingerprint GitHub puts on each response. If the data changes, the ETag changes too.", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag" },

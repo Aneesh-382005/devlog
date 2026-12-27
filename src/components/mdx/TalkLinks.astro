@@ -7,22 +7,24 @@ const { repo } = Astro.props;
 const cfg = discussConfig(repo);
 const base = `https://github.com/${repo}`;
 const links = [
-  ...(cfg?.discussions ? [{ href: `${base}/discussions`, label: 'discussions' }] : []),
-  { href: `${base}/issues`, label: 'issues' },
-  { href: base, label: 'source' },
+  ...(cfg?.discussions ? [{ href: `${base}/discussions`, label: 'Start a discussion' }] : []),
+  { href: `${base}/issues`, label: 'Open an issue' },
+  { href: base, label: 'Read the source' },
 ];
 const dev = import.meta.env.DEV;
 ---
 
 <nav class="talk" aria-label={`Talk about ${repo} on GitHub`}>
   <ul>
-    {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    {links.map((l, i) => <li><a class={i === 0 ? 'go' : 'quiet'} href={l.href}>{l.label}</a></li>)}
   </ul>
 </nav>
 {dev && !cfg?.discussions && <p class="draft-only">The Discussions link is hidden until Discussions is on for {repo}. Set FEEDBACK.discuss["{repo}"].discussions in src/site.config.mjs.</p>}
 
 <style>
-  .talk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.9rem; margin: 0.4rem 0 1.8rem; font-family: var(--font-mono); font-size: 0.82rem; }
-  ul { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; list-style: none; margin: 0; padding: 0; }
-    a { color: var(--accent); overflow-wrap: anywhere; }
+  .talk { margin: 0 0 1.8rem; }
+  ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; list-style: none; margin: 0; padding: 0; }
+  li { margin: 0; }
+  a.quiet { display: inline-flex; align-items: center; }
+  a.go { color: var(--mark-ink); }
 </style>
